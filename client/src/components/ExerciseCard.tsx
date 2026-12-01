@@ -16,6 +16,7 @@ import {
   logSetBulk,
   deleteSessionSetById,
   getSessionSets,
+  undoSessionSet,
   getDaysSinceLastDone,
   getLastSessionWeight,
   getLastSessionRir,
@@ -431,7 +432,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
     setLoggedRepsSets((prev) => { const n = [...prev]; n[setIndex] = null; return n; });
     setLoggedSetIds((prev) => { const n = [...prev]; n[setIndex] = null; return n; });
     setLoggedOrder((prev) => prev.filter((i) => i !== setIndex));
-    if (setId !== null) deleteSessionSetById(setId);
+    if (setId !== null) undoSessionSet(setId, setIndex);
     onExerciseChanged();
     if (wasComplete) { setIsDecline(false); setIsUp(false); updateExercise(exercise.id, { lastTrend: exerciseInitRef.current.lastTrend }); onSetUndone(exercise.id); }
   };

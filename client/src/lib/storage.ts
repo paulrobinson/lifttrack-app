@@ -436,14 +436,33 @@ function restoreProgressFromSession(session: Session): void {
   }));
 }
 
+/** Mark a session as light (deload) or normal. Can be changed at any time while it's active. */
+export function setSessionDeload(id: number, deload: boolean): Session | null {
+  const sessions = getSessions();
+  const updated = sessions.map((s) => {
+    if (s.id !== id) return s;
+    if (deload) return { ...s, deload: true };
+    const { deload: _removed, ...rest } = s;
+    return rest;
+  });
+  save(KEYS.sessions, updated);
+  return updated.find((s) => s.id === id) ?? null;
+}
+
+/**
+ * End a session. It ends as a light (deload) session if `options.deload` is
+ * true, or, when the option isn't given, if it was marked light during the
+ * session.
+ */
 export function endSession(id: number, options: { deload?: boolean } = {}): Session {
   const sessions = getSessions();
   const session = sessions.find((s) => s.id === id);
-  if (options.deload && session) restoreProgressFromSession(session);
+  const deload = options.deload ?? session?.deload === true;
+  if (deload && session) restoreProgressFromSession(session);
   const updated = sessions.map((s) => {
     if (s.id !== id) return s;
-    const { progressSnapshot: _snapshot, ...rest } = s;
-    return { ...rest, endedAt: new Date().toISOString(), ...(options.deload ? { deload: true } : {}) };
+    const { progressSnapshot: _snapshot, deload: _deload, ...rest } = s;
+    return { ...rest, endedAt: new Date().toISOString(), ...(deload ? { deload: true } : {}) };
   });
   save(KEYS.sessions, updated);
 

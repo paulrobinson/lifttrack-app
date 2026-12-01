@@ -25,6 +25,7 @@ import {
   getActiveSession,
   startSession,
   endSession,
+  setSessionDeload,
   updateExercise,
   getCategories,
   addCategory,
@@ -130,6 +131,14 @@ export default function LiftTracker() {
     const session = startSession();
     setActiveSession(session);
     setSetLogs([]);
+  };
+
+  const isLightSession = activeSession?.deload === true;
+
+  const handleToggleLight = () => {
+    if (!activeSession) return;
+    const updated = setSessionDeload(activeSession.id, !isLightSession);
+    if (updated) setActiveSession(updated);
   };
 
   const handleEndSession = (light = false) => {
@@ -307,7 +316,7 @@ export default function LiftTracker() {
                 Start Workout
               </button>
             ) : (
-              <button className="btn btn-end" onClick={() => { setEndAsLight(false); setConfirmEnd(true); }} data-testid="btn-end-session">
+              <button className="btn btn-end" onClick={() => { setEndAsLight(isLightSession); setConfirmEnd(true); }} data-testid="btn-end-session">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2" /></svg>
                 End
               </button>
@@ -316,7 +325,35 @@ export default function LiftTracker() {
         </div>
 
         {isActive && (
-          <div style={{ display: "flex", justifyContent: "flex-end", padding: "0 16px 6px" }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px", padding: "0 16px 6px" }}>
+            <button
+              type="button"
+              onClick={handleToggleLight}
+              data-testid="toggle-light-session"
+              aria-pressed={isLightSession}
+              title={isLightSession ? "Light session: not used for progress. Tap to make it a normal session." : "Mark as a light (deload) session"}
+              style={{
+                fontSize: "var(--text-xs)",
+                fontWeight: 700,
+                color: isLightSession ? "hsl(200 70% 65%)" : "var(--color-text-muted)",
+                background: isLightSession ? "hsl(200 50% 14%)" : "transparent",
+                border: `1px solid ${isLightSession ? "hsl(200 40% 30%)" : "var(--color-border)"}`,
+                borderRadius: "99px",
+                padding: "4px 10px",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+                transition: "all 200ms ease",
+              }}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+                <path d="M16 8 2 22" />
+              </svg>
+              {isLightSession ? "Light session" : "Light"}
+            </button>
             <span
               data-testid="session-counter"
               style={{

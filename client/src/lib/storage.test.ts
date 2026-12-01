@@ -31,6 +31,7 @@ import {
   getExerciseHistory,
   getLastSessionRir,
   setExerciseRir,
+  setSessionDeload,
   DEFAULT_CATEGORIES,
   type Exercise,
 } from "./storage";
@@ -1377,5 +1378,34 @@ describe("light (deload) sessions", () => {
     const next = startSession();
     const set = logSet({ sessionId: next.id, exerciseId: ex.id, weight: 20, repsAchieved: 11 });
     expect(set.prevLastReps).toBe(10);
+  });
+});
+
+describe("marking a session light while it's active", () => {
+  it("setSessionDeload sets and clears the flag on the active session", () => {
+    const session = startSession();
+    expect(setSessionDeload(session.id, true)!.deload).toBe(true);
+    expect(getActiveSession()!.deload).toBe(true);
+    expect("deload" in setSessionDeload(session.id, false)!).toBe(false);
+  });
+
+  it("a session marked light during the session ends as light without the end option", () => {
+    const ex = createExercise(makeExercise({ lastReps: 9 }));
+    const session = startSession();
+    setSessionDeload(session.id, true);
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 10, repsAchieved: 4 });
+    const ended = endSession(session.id);
+    expect(ended.deload).toBe(true);
+    expect(getExercises().find((e) => e.id === ex.id)!.lastReps).toBe(9);
+  });
+
+  it("an explicit deload: false at the end overrides the in-session flag", () => {
+    const ex = createExercise(makeExercise({ lastReps: 9 }));
+    const session = startSession();
+    setSessionDeload(session.id, true);
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 20, repsAchieved: 11 });
+    const ended = endSession(session.id, { deload: false });
+    expect(ended.deload).toBeUndefined();
+    expect(getExercises().find((e) => e.id === ex.id)!.lastReps).toBe(11);
   });
 });

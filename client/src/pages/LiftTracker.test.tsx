@@ -3118,3 +3118,59 @@ describe("light sessions in the session log panel", () => {
     expect(screen.queryByTestId(`badge-light-${normal.id}`)).not.toBeInTheDocument();
   });
 });
+
+describe("light session toggle in the header", () => {
+  it("is only shown during a session", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    expect(screen.queryByTestId("toggle-light-session")).not.toBeInTheDocument();
+    await user.click(screen.getByTestId("btn-start-session"));
+    expect(screen.getByTestId("toggle-light-session")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("toggles the active session between light and normal", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByTestId("btn-start-session"));
+    await user.click(screen.getByTestId("toggle-light-session"));
+    expect(screen.getByTestId("toggle-light-session")).toHaveAttribute("aria-pressed", "true");
+    expect(getActiveSession()!.deload).toBe(true);
+    await user.click(screen.getByTestId("toggle-light-session"));
+    expect(screen.getByTestId("toggle-light-session")).toHaveAttribute("aria-pressed", "false");
+    expect(getActiveSession()!.deload).toBeUndefined();
+  });
+
+  it("pre-ticks the End dialog option when the session was marked light", async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByTestId("btn-start-session"));
+    await user.click(screen.getByTestId("toggle-light-session"));
+    await user.click(screen.getByTestId("btn-end-session"));
+    expect(screen.getByTestId("checkbox-light-session")).toBeChecked();
+  });
+
+  it("unticking at the end ends it as a normal session", async () => {
+    const ex = createExercise(makeExercise({ lastReps: 8 }));
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByTestId("btn-start-session"));
+    await user.click(screen.getByTestId("toggle-light-session"));
+    const session = getActiveSession()!;
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 0, repsAchieved: 10 });
+    await user.click(screen.getByTestId("btn-end-session"));
+    await user.click(screen.getByTestId("checkbox-light-session"));
+    await user.click(screen.getByTestId("btn-end-confirm"));
+    expect(getSessions().find((s) => s.id === session.id)!.deload).toBeUndefined();
+    expect(getExercises().find((e) => e.id === ex.id)!.lastReps).toBe(10);
+  });
+
+  it("stays marked light after a reload mid-session", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderApp();
+    await user.click(screen.getByTestId("btn-start-session"));
+    await user.click(screen.getByTestId("toggle-light-session"));
+    unmount();
+    renderApp();
+    expect(screen.getByTestId("toggle-light-session")).toHaveAttribute("aria-pressed", "true");
+  });
+});

@@ -15,9 +15,19 @@ export const COACH_NOTES_CACHE_KEY = `${_prefix}lt_coach_notes_cache`;
 
 const FETCH_TIMEOUT_MS = 10_000;
 
+/** A target rep count: a single number when min === max, otherwise a range. */
+export interface RepTarget {
+  min: number;
+  max: number;
+}
+
 export interface CoachExerciseNote {
   target: string;
   note: string;
+  /** Target reps for every set, e.g. 10 or [9, 10] in the file. */
+  reps?: RepTarget;
+  /** Per-set targets, e.g. [10, 9, 9]; null entries fall back to `reps`. */
+  setReps?: (RepTarget | null)[];
   /** Set when the notes are for a later day, e.g. "Sun 15 Nov". Not part of the file. */
   forLabel?: string | null;
 }
@@ -76,7 +86,15 @@ export function parseCoachNotes(data: unknown): CoachNotes | null {
       const target = str(v.target);
       const note = str(v.note);
       const key = normaliseExerciseName(name);
-      if (key && (target || note)) exercises[key] = { target, note };
+      if (!key || !(target || note)) continue;
+      const reps = parseRepTarget(v.reps);
+      const setReps = Array.isArray(v.setReps) ? v.setReps.map(parseRepTarget) : [];
+      exercises[key] = {
+        target,
+        note,
+        ...(reps ? { reps } : {}),
+        ...(setReps.some((r) => r !== null) ? { setReps } : {}),
+      };
     }
   }
 
@@ -87,6 +105,46 @@ export function parseCoachNotes(data: unknown): CoachNotes | null {
     session,
     exercises,
   };
+}
+
+// ─── Rep targets ─────────────────────────────────────────────────────────────
+
+const isRepCount = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v > 0 && v <= 100;
+
+/** Parse a rep target from the file: 10 → 10–10, [9, 10] → 9–10. Anything else → null. */
+export function parseRepTarget(value: unknown): RepTarget | null {
+  if (isRepCount(value)) return { min: value, max: value };
+  if (Array.isArray(value) && value.length === 2 && isRepCount(value[0]) && isRepCount(value[1])) {
+    return { min: Math.min(value[0], value[1]), max: Math.max(value[0], value[1]) };
+  }
+  return null;
+}
+
+/**
+ * Fallback for notes without a reps field: read "3 × 9–10 @ 30 kg" style text.
+ * Returns null when the text has no "sets × reps" pattern.
+ */
+export function repTargetFromText(target: string): RepTarget | null {
+  const m = target.match(/\d+\s*[×xX]\s*(\d+)(?:\s*[–—-]\s*(\d+))?/);
+  if (!m) return null;
+  const a = Number(m[1]);
+  const b = m[2] !== undefined ? Number(m[2]) : a;
+  return parseRepTarget(a === b ? a : [a, b]);
+}
+
+/** The coach's target for one set (0-based), or null when there isn't one. */
+export function repTargetForSet(note: CoachExerciseNote | null | undefined, setIndex: number): RepTarget | null {
+  if (!note) return null;
+  return note.setReps?.[setIndex] ?? note.reps ?? repTargetFromText(note.target);
+}
+
+/** One target covering all sets, for the single rep bar: the span of every set's target. */
+export function repTargetForAllSets(note: CoachExerciseNote | null | undefined, numSets: number): RepTarget | null {
+  if (!note) return null;
+  const targets = Array.from({ length: Math.max(numSets, note.setReps?.length ?? 0) }, (_, i) => repTargetForSet(note, i))
+    .filter((t): t is RepTarget => t !== null);
+  if (targets.length === 0) return null;
+  return { min: Math.min(...targets.map((t) => t.min)), max: Math.max(...targets.map((t) => t.max)) };
 }
 
 /** True when the notes are for today's date in Europe/London. */

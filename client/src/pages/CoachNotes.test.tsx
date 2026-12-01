@@ -274,3 +274,55 @@ describe("coach notes are read-only", () => {
     expect(dump).not.toMatch(/Pause at the bottom|Short rests|22 kg\/hand/);
   });
 });
+
+// ─── Rep targets on the rep bar ──────────────────────────────────────────────
+
+describe("coach rep targets on the rep bar", () => {
+  beforeEach(enableCoachNotes);
+
+  const targetsIn = (root: HTMLElement, suffix = "") =>
+    Array.from(root.querySelectorAll(`[data-testid^="rep-target${suffix}-"]`)).map((el) =>
+      Number(el.getAttribute("data-testid")!.split("-").pop()));
+
+  it("marks the range from the target text when there is no reps field", async () => {
+    render(<LiftTracker />);
+    await screen.findByTestId("coach-session-banner");
+    expect(targetsIn(cardFor("Goblet Squat"))).toEqual([8, 9, 10]);
+    expect(targetsIn(cardFor("Leg Press"))).toEqual([]);
+  });
+
+  it("marks each set's own target in separate bars mode", async () => {
+    saveSettings({ ...DEFAULT_SETTINGS, showCoachNotes: true, showSeparateBars: true });
+    fetchMock.mockResolvedValue(okResponse(notesFile({
+      exercises: { "Goblet Squat": { target: "3 × 9, one at 10", note: "", reps: 9, setReps: [10] } },
+    })));
+    render(<LiftTracker />);
+    await screen.findByTestId("coach-session-banner");
+    const card = cardFor("Goblet Squat");
+    expect(targetsIn(card, "-set-0")).toEqual([10]);
+    expect(targetsIn(card, "-set-1")).toEqual([9]);
+    expect(targetsIn(card, "-set-2")).toEqual([9]);
+  });
+
+  it("keeps the marker after the set is logged", async () => {
+    saveSettings({ ...DEFAULT_SETTINGS, showCoachNotes: true, showSeparateBars: true });
+    fetchMock.mockResolvedValue(okResponse(notesFile({
+      exercises: { "Goblet Squat": { target: "", note: "aim 10", reps: 10 } },
+    })));
+    const user = userEvent.setup();
+    render(<LiftTracker />);
+    await screen.findByTestId("coach-session-banner");
+    await user.click(screen.getByTestId("btn-start-session"));
+    const card = cardFor("Goblet Squat");
+    await user.click(within(card).getByTestId("rep-square-set-0-10"));
+    expect(within(card).getByTestId("rep-target-set-0-10")).toBeInTheDocument();
+  });
+
+  it("shows no markers when coach notes are off", async () => {
+    saveSettings({ ...DEFAULT_SETTINGS, showCoachNotes: false });
+    localStorage.setItem(COACH_NOTES_CACHE_KEY, JSON.stringify(notesFile()));
+    render(<LiftTracker />);
+    await act(async () => {});
+    expect(document.querySelectorAll('[data-testid^="rep-target"]')).toHaveLength(0);
+  });
+});

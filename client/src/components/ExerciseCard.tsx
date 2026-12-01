@@ -322,7 +322,13 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
   loggedRepsSetsRef.current = loggedRepsSets;
   const loggedSetIdsRef = useRef(loggedSetIds);
   loggedSetIdsRef.current = loggedSetIds;
+  // Only sync when the mode actually changes. Running this on mount filled
+  // every bar with the last set's reps when an exercise was part-logged, so
+  // after a tab switch or reload unlogged sets looked done.
+  const syncedModeRef = useRef(isSingleMode);
   useEffect(() => {
+    if (syncedModeRef.current === isSingleMode) return;
+    syncedModeRef.current = isSingleMode;
     if (isSingleMode) {
       if (loggedRepsSetsRef.current.every((r) => r !== null)) {
         setLoggedReps(Math.min(...(loggedRepsSetsRef.current as number[])));

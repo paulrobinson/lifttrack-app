@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { rebuildSetLogs } from "@/lib/sessionLogs";
 import {
   DndContext,
   MouseSensor,
@@ -76,7 +77,12 @@ export default function LiftTracker() {
     return getCategories();
   });
   const [activeSession, setActiveSession] = useState<Session | null>(() => getActiveSession());
-  const [setLogs, setSetLogs] = useState<SetLog[]>([]);
+  // Completed exercises this session. Rebuilt from storage on load so the
+  // counter and the end-of-session summary survive a page reload.
+  const [setLogs, setSetLogs] = useState<SetLog[]>(() => {
+    const session = getActiveSession();
+    return session ? rebuildSetLogs(session.id, getSettings().showSeparateBars) : [];
+  });
   const [activeTab, setActiveTab] = useState<string>(() => getCategories()[0] ?? "Back");
   const [showSummary, setShowSummary] = useState(false);
   const [summaryLogs, setSummaryLogs] = useState<SetLog[]>([]);

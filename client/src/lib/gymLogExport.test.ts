@@ -13,6 +13,7 @@ import {
   saveSettings,
   toIsoWithOffset,
   setExerciseRir,
+  setExerciseLight,
   DEFAULT_SETTINGS,
   type Exercise,
 } from "./storage";
@@ -363,5 +364,51 @@ describe("buildGymLogExport difficulty rating", () => {
     expect(sess.exercises[0].rir).toBe("1-2");
     expect(sess.exercises[0].sets[0]).toEqual({ kg: 60, reps: 8, t: expect.any(String) });
     expect("rir" in sess.exercises[1]).toBe(false);
+  });
+});
+
+describe("light (deload) sessions in the export", () => {
+  it("marks light sessions with deload: true and omits the flag otherwise", () => {
+    const ex = createExercise(makeExercise());
+    const normal = startSession();
+    logSet({ sessionId: normal.id, exerciseId: ex.id, weight: 60, repsAchieved: 10 });
+    endSession(normal.id);
+    const light = startSession();
+    logSet({ sessionId: light.id, exerciseId: ex.id, weight: 40, repsAchieved: 8 });
+    endSession(light.id, { deload: true });
+
+    const { sessions } = buildGymLogExport();
+    const exportedNormal = sessions.find((s) => s.id.startsWith(`${normal.id}-`))!;
+    const exportedLight = sessions.find((s) => s.id.startsWith(`${light.id}-`))!;
+    expect("deload" in exportedNormal).toBe(false);
+    expect(exportedLight.deload).toBe(true);
+    expect(exportedLight.exercises[0].sets).toEqual([expect.objectContaining({ kg: 40, reps: 8 })]);
+  });
+});
+
+describe("light exercises in the export", () => {
+  it("flags the light exercise only, and not the session", () => {
+    const light = createExercise(makeExercise({ name: "Pec Deck" }));
+    const normal = createExercise(makeExercise({ name: "Cable Row" }));
+    const session = startSession();
+    setExerciseLight(session.id, light.id, true);
+    logSet({ sessionId: session.id, exerciseId: light.id, weight: 40, repsAchieved: 8 });
+    logSet({ sessionId: session.id, exerciseId: normal.id, weight: 52, repsAchieved: 12 });
+    endSession(session.id);
+
+    const exported = buildGymLogExport().sessions[0];
+    expect("deload" in exported).toBe(false);
+    expect(exported.exercises.find((e) => e.name === "Pec Deck")!.deload).toBe(true);
+    expect("deload" in exported.exercises.find((e) => e.name === "Cable Row")!).toBe(false);
+  });
+
+  it("doesn't repeat the flag on exercises when the whole session is light", () => {
+    const ex = createExercise(makeExercise());
+    const session = startSession();
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 40, repsAchieved: 8 });
+    endSession(session.id, { deload: true });
+    const exported = buildGymLogExport().sessions[0];
+    expect(exported.deload).toBe(true);
+    expect("deload" in exported.exercises[0]).toBe(false);
   });
 });

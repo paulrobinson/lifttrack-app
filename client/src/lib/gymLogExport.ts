@@ -11,6 +11,7 @@ import {
   getExercises,
   getSettings,
   toIsoWithOffset,
+  isExerciseLight,
 } from "./storage";
 import { buildExportText } from "./exerciseListExport";
 
@@ -30,6 +31,10 @@ export interface GymLogExercise {
   // Difficulty rating: how many more reps the lifter felt they had left in
   // reserve ("0", "1-2" or "3+"). Omitted when not recorded.
   rir?: RepsInReserve;
+  // This exercise was done light (deload) in an otherwise normal session, so
+  // its reps and weight are not a measure of progress. Omitted otherwise, and
+  // when the whole session is light (the session carries the flag).
+  deload?: boolean;
 }
 
 export interface GymLogSession {
@@ -38,6 +43,9 @@ export interface GymLogSession {
   end: string | null;
   category: string;
   legacy: boolean; // true = recorded before per-set logging; sets have t: null
+  // Light (deload) session: deliberately easy, so its reps and weights are not
+  // a measure of progress. Omitted for normal sessions.
+  deload?: boolean;
   exercises: GymLogExercise[];
 }
 
@@ -114,6 +122,7 @@ export function buildGymLogExport(
         end: session.endedAt ? toIsoWithOffset(new Date(session.endedAt)) : null,
         category: category ?? "Mixed",
         legacy: session.legacy === true,
+        ...(session.deload ? { deload: true } : {}),
         exercises: exerciseIds.map((id): GymLogExercise => {
           const sets = byExercise.get(id)!;
           const rir = [...sets].reverse().find((s) => s.rir)?.rir;
@@ -125,6 +134,7 @@ export function buildGymLogExport(
               t: s.t ?? null,
             })),
             ...(rir ? { rir } : {}),
+            ...(!session.deload && isExerciseLight(session, id) ? { deload: true } : {}),
           };
         }),
       };

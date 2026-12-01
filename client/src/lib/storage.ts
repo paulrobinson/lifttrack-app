@@ -34,12 +34,35 @@ export const DEFAULT_SETTINGS: Settings = { showSeparateBars: false, weightUnit:
 export type RepsInReserve = "0" | "1-2" | "3+";
 export const REPS_IN_RESERVE_OPTIONS: RepsInReserve[] = ["0", "1-2", "3+"];
 
+/**
+ * An exercise's progression state at the start of a session. Kept on the
+ * active session so a light (deload) session can put every exercise back to
+ * where it was before the session, as if its sets had not been logged.
+ */
+export interface ProgressSnapshot {
+  id: number;
+  weight: number;
+  lastReps: number | null;
+  lastRepsSets?: number[] | null;
+  lastTrend?: "up" | "down" | null;
+  previousWeight?: number | null;
+  weightChangedInSession?: number | null;
+}
+
 export interface Session {
   id: number;
   startedAt: string;
   endedAt: string | null;
   archived?: boolean;
   legacy?: boolean; // true when the session predates per-set timestamps (see migrateStorage)
+  // Light (deload) session: it still counts as a session, but its reps and
+  // weights are ignored for progression, progress charts and "last time".
+  deload?: boolean;
+  // Exercises done light in an otherwise normal session: treated like a
+  // light session, but only for these exercises.
+  lightExerciseIds?: number[];
+  // Exercise state captured at session start; removed when the session ends.
+  progressSnapshot?: ProgressSnapshot[];
 }
 
 export interface SessionSet {
@@ -370,21 +393,110 @@ export function getActiveSession(): Session | null {
   return getSessions().find((s) => s.endedAt === null) ?? null;
 }
 
+function snapshotExercise(ex: Exercise): ProgressSnapshot {
+  return {
+    id: ex.id,
+    weight: ex.weight,
+    lastReps: ex.lastReps,
+    lastRepsSets: ex.lastRepsSets ? [...ex.lastRepsSets] : (ex.lastRepsSets ?? null),
+    lastTrend: ex.lastTrend ?? null,
+    previousWeight: ex.previousWeight ?? null,
+    weightChangedInSession: ex.weightChangedInSession ?? null,
+  };
+}
+
 export function startSession(): Session {
   const session: Session = {
     id: nextId(),
     startedAt: new Date().toISOString(),
     endedAt: null,
+    progressSnapshot: getExercises().map(snapshotExercise),
   };
   save(KEYS.sessions, [...getSessions(), session]);
   return session;
 }
 
-export function endSession(id: number): Session {
+/**
+ * Put every exercise used in a session back to its state before the session,
+ * so a light (deload) session leaves no mark on progression. Uses the
+ * snapshot taken at session start; for sessions started before snapshots
+ * existed, falls back to each exercise's first set's prevLastReps.
+ */
+function restoreProgressFromSession(session: Session, onlyIds?: Set<number>): void {
+  const sessionSets = getSessionSets(session.id);
+  const usedIds = new Set(sessionSets.map((s) => s.exerciseId).filter((id) => !onlyIds || onlyIds.has(id)));
+  if (usedIds.size === 0) return;
+  const snapshot = new Map((session.progressSnapshot ?? []).map((p) => [p.id, p]));
+  save(KEYS.exercises, getExercises().map((ex) => {
+    if (!usedIds.has(ex.id)) return ex;
+    const snap = snapshot.get(ex.id);
+    if (snap) {
+      const { id: _id, ...fields } = snap;
+      return { ...ex, ...fields };
+    }
+    const firstSet = sessionSets.find((s) => s.exerciseId === ex.id)!;
+    return { ...ex, lastReps: firstSet.prevLastReps };
+  }));
+}
+
+/** Mark a session as light (deload) or normal. Can be changed at any time while it's active. */
+export function setSessionDeload(id: number, deload: boolean): Session | null {
   const sessions = getSessions();
-  const updated = sessions.map((s) =>
-    s.id === id ? { ...s, endedAt: new Date().toISOString() } : s
-  );
+  const updated = sessions.map((s) => {
+    if (s.id !== id) return s;
+    if (deload) return { ...s, deload: true };
+    const { deload: _removed, ...rest } = s;
+    return rest;
+  });
+  save(KEYS.sessions, updated);
+  return updated.find((s) => s.id === id) ?? null;
+}
+
+/** Whether an exercise was done light in a session: the whole session is light, or just that exercise. */
+export function isExerciseLight(session: Pick<Session, "deload" | "lightExerciseIds"> | null | undefined, exerciseId: number): boolean {
+  if (!session) return false;
+  return session.deload === true || (session.lightExerciseIds ?? []).includes(exerciseId);
+}
+
+/** Mark one exercise as light (or normal) in an active session. */
+export function setExerciseLight(sessionId: number, exerciseId: number, light: boolean): Session | null {
+  const sessions = getSessions();
+  const updated = sessions.map((s) => {
+    if (s.id !== sessionId) return s;
+    const ids = new Set(s.lightExerciseIds ?? []);
+    if (light) ids.add(exerciseId); else ids.delete(exerciseId);
+    const { lightExerciseIds: _old, ...rest } = s;
+    return ids.size > 0 ? { ...rest, lightExerciseIds: [...ids] } : rest;
+  });
+  save(KEYS.sessions, updated);
+  return updated.find((s) => s.id === sessionId) ?? null;
+}
+
+/**
+ * End a session. It ends as a light (deload) session if `options.deload` is
+ * true, or, when the option isn't given, if it was marked light during the
+ * session. Otherwise only the exercises marked light are treated as light.
+ */
+export function endSession(id: number, options: { deload?: boolean } = {}): Session {
+  const sessions = getSessions();
+  const session = sessions.find((s) => s.id === id);
+  const deload = options.deload ?? session?.deload === true;
+  const usedIds = new Set(getSessionSets(id).map((s) => s.exerciseId));
+  const lightIds = deload ? [] : (session?.lightExerciseIds ?? []).filter((exId) => usedIds.has(exId));
+  if (session) {
+    if (deload) restoreProgressFromSession(session);
+    else if (lightIds.length > 0) restoreProgressFromSession(session, new Set(lightIds));
+  }
+  const updated = sessions.map((s) => {
+    if (s.id !== id) return s;
+    const { progressSnapshot: _snapshot, deload: _deload, lightExerciseIds: _light, ...rest } = s;
+    return {
+      ...rest,
+      endedAt: new Date().toISOString(),
+      ...(deload ? { deload: true } : {}),
+      ...(lightIds.length > 0 ? { lightExerciseIds: lightIds } : {}),
+    };
+  });
   save(KEYS.sessions, updated);
 
   // Clear "was X" weight indicators that were already displayed this session.
@@ -576,11 +688,13 @@ export interface ExerciseSessionHistory {
   repsPerSet: number[];
   totalReps: number;
   avgReps: number;
+  deload?: boolean; // done light (whole session or just this exercise): shown but ignored for progress
 }
 
 /**
  * Return per-session history for one exercise, sorted oldest-first.
- * Only includes completed (ended) sessions.
+ * Only includes completed (ended) sessions. Sessions where the exercise was
+ * done light are included and flagged with `deload: true`.
  */
 export function getExerciseHistory(exerciseId: number): ExerciseSessionHistory[] {
   const allSets = getAllSessionSets();
@@ -610,6 +724,7 @@ export function getExerciseHistory(exerciseId: number): ExerciseSessionHistory[]
       repsPerSet,
       totalReps,
       avgReps: totalReps / repsPerSet.length,
+      ...(isExerciseLight(session, exerciseId) ? { deload: true } : {}),
     });
   }
 
@@ -618,7 +733,8 @@ export function getExerciseHistory(exerciseId: number): ExerciseSessionHistory[]
 
 /**
  * Return the sets logged for an exercise in its most recent completed session,
- * excluding the current active session. Returns [] if no history exists.
+ * excluding the current active session and sessions where it was done light. Returns []
+ * if no history exists.
  */
 function getLastSessionSets(exerciseId: number, currentSessionId: number | null): SessionSet[] {
   const exerciseSets = getAllSessionSets().filter(
@@ -630,7 +746,7 @@ function getLastSessionSets(exerciseId: number, currentSessionId: number | null)
   const sessionIds = [...new Set(exerciseSets.map((set) => set.sessionId))];
   const completedSessions = sessionIds
     .map((id) => sessionMap.get(id))
-    .filter((s): s is Session => s != null && s.endedAt !== null);
+    .filter((s): s is Session => s != null && s.endedAt !== null && !isExerciseLight(s, exerciseId));
 
   if (completedSessions.length === 0) return [];
 

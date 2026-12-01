@@ -25,6 +25,9 @@ import {
   getActiveSession,
   startSession,
   endSession,
+  setSessionDeload,
+  setExerciseLight,
+  isExerciseLight,
   updateExercise,
   getCategories,
   addCategory,
@@ -81,6 +84,7 @@ export default function LiftTracker() {
   const [showAddSheet, setShowAddSheet] = useState(false);
   const [showAddCategoryDialog, setShowAddCategoryDialog] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [endAsLight, setEndAsLight] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [isReordering, setIsReordering] = useState(false);
   const [droppedId, setDroppedId] = useState<number | null>(null);
@@ -131,9 +135,29 @@ export default function LiftTracker() {
     setSetLogs([]);
   };
 
-  const handleEndSession = () => {
+  const isLightSession = activeSession?.deload === true;
+
+  const handleToggleLight = () => {
     if (!activeSession) return;
-    endSession(activeSession.id);
+    const updated = setSessionDeload(activeSession.id, !isLightSession);
+    if (updated) setActiveSession(updated);
+  };
+
+  const handleToggleExerciseLight = (exerciseId: number) => {
+    if (!activeSession) return;
+    const updated = setExerciseLight(activeSession.id, exerciseId, !isExerciseLight(activeSession, exerciseId));
+    if (updated) setActiveSession(updated);
+  };
+
+  const lightProps = (exerciseId: number) => ({
+    isLight: isExerciseLight(activeSession, exerciseId),
+    sessionLight: isLightSession,
+    onToggleLight: () => handleToggleExerciseLight(exerciseId),
+  });
+
+  const handleEndSession = (light = false) => {
+    if (!activeSession) return;
+    endSession(activeSession.id, { deload: light });
     // Optionally share the full history right away: navigator.share must run
     // synchronously in the click handler or iOS Safari loses the user activation.
     // The exercise list export goes at the top of the file.
@@ -306,7 +330,7 @@ export default function LiftTracker() {
                 Start Workout
               </button>
             ) : (
-              <button className="btn btn-end" onClick={() => setConfirmEnd(true)} data-testid="btn-end-session">
+              <button className="btn btn-end" onClick={() => { setEndAsLight(isLightSession); setConfirmEnd(true); }} data-testid="btn-end-session">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2" /></svg>
                 End
               </button>
@@ -315,7 +339,35 @@ export default function LiftTracker() {
         </div>
 
         {isActive && (
-          <div style={{ display: "flex", justifyContent: "flex-end", padding: "0 16px 6px" }}>
+          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px", padding: "0 16px 6px" }}>
+            <button
+              type="button"
+              onClick={handleToggleLight}
+              data-testid="toggle-light-session"
+              aria-pressed={isLightSession}
+              title={isLightSession ? "Light session: not used for progress. Tap to make it a normal session." : "Mark as a light (deload) session"}
+              style={{
+                fontSize: "var(--text-xs)",
+                fontWeight: 700,
+                color: isLightSession ? "hsl(200 70% 65%)" : "var(--color-text-muted)",
+                background: isLightSession ? "hsl(200 50% 14%)" : "transparent",
+                border: `1px solid ${isLightSession ? "hsl(200 40% 30%)" : "var(--color-border)"}`,
+                borderRadius: "99px",
+                padding: "4px 10px",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+                transition: "all 200ms ease",
+              }}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z" />
+                <path d="M16 8 2 22" />
+              </svg>
+              {isLightSession ? "Light session" : "Light"}
+            </button>
             <span
               data-testid="session-counter"
               style={{
@@ -455,6 +507,7 @@ export default function LiftTracker() {
               onFavouriteToggle={() => { updateExercise(ex.id, { isFavourite: !ex.isFavourite }); refreshExercises(); }}
               settings={settings}
               coachNote={coachNoteFor(ex.name)}
+              {...lightProps(ex.id)}
             />
           ))
         ) : activeTab === FAVOURITES_TAB ? (
@@ -471,6 +524,7 @@ export default function LiftTracker() {
               onFavouriteToggle={() => { updateExercise(ex.id, { isFavourite: !ex.isFavourite }); refreshExercises(); }}
               settings={settings}
               coachNote={coachNoteFor(ex.name)}
+              {...lightProps(ex.id)}
             />
           ))
         ) : (
@@ -499,6 +553,8 @@ export default function LiftTracker() {
                   onFavouriteToggle={() => { updateExercise(ex.id, { isFavourite: !ex.isFavourite }); refreshExercises(); }}
                   settings={settings}
                   coachNote={coachNoteFor(ex.name)}
+                  {...lightProps(ex.id)}
+              {...lightProps(ex.id)}
                 />
               ))}
             </SortableContext>
@@ -589,14 +645,33 @@ export default function LiftTracker() {
         <Modal onClose={() => setConfirmEnd(false)}>
           <div style={{ textAlign: "center" }}>
             <p style={{ fontWeight: 700, fontSize: "var(--text-base)", marginBottom: "8px" }}>End session?</p>
-            <p style={{ fontSize: "var(--text-xs)", color: "var(--color-text-muted)", lineHeight: 1.6, marginBottom: "24px" }}>
-              Your logged reps will be saved and your exercises updated.
+            <p style={{ fontSize: "var(--text-xs)", color: "var(--color-text-muted)", lineHeight: 1.6, marginBottom: "16px" }} data-testid="end-session-description">
+              {endAsLight
+                ? "Your sets will be saved and count as a session, but your exercises stay where they were before it."
+                : "Your logged reps will be saved and your exercises updated."}
             </p>
+            <label
+              style={{ display: "flex", alignItems: "flex-start", gap: "10px", textAlign: "left", fontSize: "var(--text-xs)", lineHeight: 1.5, marginBottom: "20px", cursor: "pointer" }}
+            >
+              <input
+                type="checkbox"
+                checked={endAsLight}
+                onChange={(e) => setEndAsLight(e.target.checked)}
+                data-testid="checkbox-light-session"
+                style={{ marginTop: "2px", width: "16px", height: "16px", flexShrink: 0 }}
+              />
+              <span>
+                <span style={{ fontWeight: 700 }}>Light session (deload)</span>
+                <span style={{ display: "block", color: "var(--color-text-muted)" }}>
+                  Not used for progress: no rep or weight changes, and left out of your progress charts.
+                </span>
+              </span>
+            </label>
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <button
                 className="btn btn-end"
                 style={{ width: "100%", justifyContent: "center", padding: "12px" }}
-                onClick={() => { setConfirmEnd(false); handleEndSession(); }}
+                onClick={() => { setConfirmEnd(false); handleEndSession(endAsLight); }}
                 data-testid="btn-end-confirm"
               >
                 End session

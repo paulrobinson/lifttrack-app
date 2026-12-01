@@ -323,9 +323,25 @@ export function syncCategoriesFromExercises(exercises: { category: string }[]): 
   }
 }
 
+/**
+ * Replace the exercise list with an imported one. An imported exercise with
+ * the same name and group as an existing one keeps that exercise's id (and
+ * favourite star), so its logged sessions, progress history and coach notes
+ * stay attached. New exercises get new ids; exercises not in the import are
+ * removed, as before.
+ */
 export function replaceExercises(exercises: Omit<Exercise, "id">[]): void {
-  localStorage.removeItem(KEYS.exercises);
-  const withIds = exercises.map((ex) => ({ ...ex, id: nextId() }));
+  const key = (e: { name: string; category: string }) => `${e.category.trim().toLowerCase()}\u0000${e.name.trim().toLowerCase()}`;
+  const existing = new Map(getExercises().map((e) => [key(e), e]));
+  const used = new Set<number>();
+  const withIds = exercises.map((ex) => {
+    const match = existing.get(key(ex));
+    if (match && !used.has(match.id)) {
+      used.add(match.id);
+      return { ...ex, id: match.id, ...(match.isFavourite && ex.isFavourite === undefined ? { isFavourite: true } : {}) };
+    }
+    return { ...ex, id: nextId() };
+  });
   save(KEYS.exercises, withIds);
   syncCategoriesFromExercises(exercises);
 }

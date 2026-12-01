@@ -29,6 +29,8 @@ import {
   getDaysSinceLastDone,
   getLastSessionWeight,
   getExerciseHistory,
+  getLastSessionRir,
+  setExerciseRir,
   DEFAULT_CATEGORIES,
   type Exercise,
 } from "./storage";
@@ -1254,5 +1256,126 @@ describe("difficulty rating storage", () => {
     logSetBulk({ sessionId: s4.id, exerciseId: ex.id, weight: 20, repsAchieved: 8, numSets: 2 });
     endSession(s4.id);
     expect(getLastSessionRir(ex.id, null)).toBeNull();
+  });
+});
+
+// ─── Light (deload) sessions ──────────────────────────────────────────────────
+
+describe("light (deload) sessions", () => {
+  it("startSession snapshots each exercise's progression state", () => {
+    const ex = createExercise(makeExercise({ weight: 30, lastReps: 9, lastRepsSets: [9, 9, 8], lastTrend: "up" }));
+    const session = startSession();
+    const snap = getActiveSession()!.progressSnapshot!.find((p) => p.id === ex.id)!;
+    expect(session.progressSnapshot).toBeDefined();
+    expect(snap).toMatchObject({ weight: 30, lastReps: 9, lastRepsSets: [9, 9, 8], lastTrend: "up" });
+  });
+
+  it("ending a normal session updates progression and drops the snapshot", () => {
+    const ex = createExercise(makeExercise({ lastReps: 8 }));
+    const session = startSession();
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 20, repsAchieved: 10 });
+    const ended = endSession(session.id);
+    expect(getExercises().find((e) => e.id === ex.id)!.lastReps).toBe(10);
+    expect(ended.deload).toBeUndefined();
+    expect(getSessions().find((s) => s.id === session.id)!.progressSnapshot).toBeUndefined();
+  });
+
+  it("ending as light restores reps, per-set reps, trend and weight to their pre-session values", () => {
+    const ex = createExercise(makeExercise({ weight: 30, lastReps: 9, lastRepsSets: [9, 9, 8], lastTrend: "up" }));
+    const session = startSession();
+    // Lighter weight and fewer reps than usual, logged per set
+    updateExercise(ex.id, { weight: 20, previousWeight: 30, weightChangedInSession: session.id });
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 20, repsAchieved: 6, setIndex: 0 });
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 20, repsAchieved: 6, setIndex: 1 });
+    updateExercise(ex.id, { lastTrend: "down" });
+
+    const ended = endSession(session.id, { deload: true });
+
+    const stored = getExercises().find((e) => e.id === ex.id)!;
+    expect(stored.weight).toBe(30);
+    expect(stored.lastReps).toBe(9);
+    expect(stored.lastRepsSets).toEqual([9, 9, 8]);
+    expect(stored.lastTrend).toBe("up");
+    expect(stored.previousWeight).toBeNull();
+    expect(ended.deload).toBe(true);
+    expect(getSessions().find((s) => s.id === session.id)!.progressSnapshot).toBeUndefined();
+  });
+
+  it("keeps the sets of a light session (it still counts as a session)", () => {
+    const ex = createExercise(makeExercise());
+    const session = startSession();
+    logSetBulk({ sessionId: session.id, exerciseId: ex.id, weight: 15, repsAchieved: 8, numSets: 3 });
+    endSession(session.id, { deload: true });
+    expect(getSessionSets(session.id)).toHaveLength(3);
+  });
+
+  it("leaves exercises not used in the light session untouched", () => {
+    const used = createExercise(makeExercise({ name: "Used", lastReps: 8 }));
+    const unused = createExercise(makeExercise({ name: "Unused", lastReps: 8 }));
+    const session = startSession();
+    // Changed outside the session's sets (e.g. edited in the exercise sheet)
+    updateExercise(unused.id, { weight: 25 });
+    logSet({ sessionId: session.id, exerciseId: used.id, weight: 20, repsAchieved: 5 });
+    endSession(session.id, { deload: true });
+    expect(getExercises().find((e) => e.id === unused.id)!.weight).toBe(25);
+    expect(getExercises().find((e) => e.id === used.id)!.lastReps).toBe(8);
+  });
+
+  it("falls back to the first set's prevLastReps for a session started before snapshots existed", () => {
+    const ex = createExercise(makeExercise({ lastReps: 9 }));
+    const session = startSession();
+    // Simulate an old active session with no snapshot
+    const raw = JSON.parse(localStorage.getItem("lt_sessions")!);
+    localStorage.setItem("lt_sessions", JSON.stringify(raw.map((s: { id: number }) => {
+      const { progressSnapshot: _p, ...rest } = s as { id: number; progressSnapshot?: unknown };
+      return rest;
+    })));
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 20, repsAchieved: 5 });
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 20, repsAchieved: 4 });
+    endSession(session.id, { deload: true });
+    expect(getExercises().find((e) => e.id === ex.id)!.lastReps).toBe(9);
+  });
+
+  it("getExerciseHistory flags light sessions", () => {
+    const ex = createExercise(makeExercise());
+    const normal = startSession();
+    logSet({ sessionId: normal.id, exerciseId: ex.id, weight: 20, repsAchieved: 10 });
+    endSession(normal.id);
+    const light = startSession();
+    logSet({ sessionId: light.id, exerciseId: ex.id, weight: 15, repsAchieved: 6 });
+    endSession(light.id, { deload: true });
+
+    const history = getExerciseHistory(ex.id);
+    expect(history).toHaveLength(2);
+    expect(history.find((h) => h.sessionId === normal.id)!.deload).toBeUndefined();
+    expect(history.find((h) => h.sessionId === light.id)!.deload).toBe(true);
+  });
+
+  it("getLastSessionWeight and getLastSessionRir skip light sessions", () => {
+    const ex = createExercise(makeExercise());
+    const normal = startSession();
+    logSet({ sessionId: normal.id, exerciseId: ex.id, weight: 30, repsAchieved: 10 });
+    setExerciseRir(normal.id, ex.id, "1-2");
+    endSession(normal.id);
+    const light = startSession();
+    logSet({ sessionId: light.id, exerciseId: ex.id, weight: 15, repsAchieved: 6 });
+    setExerciseRir(light.id, ex.id, "3+");
+    endSession(light.id, { deload: true });
+
+    expect(getLastSessionWeight(ex.id, null)).toBe(30);
+    expect(getLastSessionRir(ex.id, null)).toBe("1-2");
+  });
+
+  it("the next normal session compares against the session before the light one", () => {
+    const ex = createExercise(makeExercise({ lastReps: 8 }));
+    const normal = startSession();
+    logSet({ sessionId: normal.id, exerciseId: ex.id, weight: 20, repsAchieved: 10 });
+    endSession(normal.id);
+    const light = startSession();
+    logSet({ sessionId: light.id, exerciseId: ex.id, weight: 20, repsAchieved: 5 });
+    endSession(light.id, { deload: true });
+    const next = startSession();
+    const set = logSet({ sessionId: next.id, exerciseId: ex.id, weight: 20, repsAchieved: 11 });
+    expect(set.prevLastReps).toBe(10);
   });
 });

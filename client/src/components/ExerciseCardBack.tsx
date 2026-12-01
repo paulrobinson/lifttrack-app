@@ -83,20 +83,24 @@ export function ExerciseCardBack({
 }) {
   const unit = settings.weightUnit;
   const hasHistory = history.length > 0;
+  // Light (deload) sessions are listed in Recent Sessions but left out of
+  // everything that measures progress.
+  const progressHistory = useMemo(() => history.filter((h) => !h.deload), [history]);
+  const hasProgress = progressHistory.length > 0;
 
-  const bestWeight = hasHistory ? Math.max(...history.map((h) => h.weight)) : exercise.weight;
-  const firstWeight = hasHistory ? history[0].weight : exercise.weight;
+  const bestWeight = hasProgress ? Math.max(...progressHistory.map((h) => h.weight)) : exercise.weight;
+  const firstWeight = hasProgress ? progressHistory[0].weight : exercise.weight;
   const weightGain = bestWeight - firstWeight;
 
   const readiness = useMemo(
-    () => computeReadiness(history, exercise.maxReps),
-    [history, exercise.maxReps],
+    () => computeReadiness(progressHistory, exercise.maxReps),
+    [progressHistory, exercise.maxReps],
   );
   const readinessStyle = READINESS_STYLES[readiness.status];
 
   const [brokenYAxis, setBrokenYAxis] = useState(true);
 
-  const chartData = history.slice(-15).map((h) => ({
+  const chartData = progressHistory.slice(-15).map((h) => ({
     label: new Date(h.date).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
     weight: h.weight,
     reps: parseFloat(h.avgReps.toFixed(1)),
@@ -113,6 +117,8 @@ export function ExerciseCardBack({
   }, [brokenYAxis, chartData]);
 
   const recentSessions = history.slice(-5).reverse();
+  // Most recent normal session, for the "below min reps" warning.
+  const lastProgressSession = progressHistory[progressHistory.length - 1];
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -178,7 +184,7 @@ export function ExerciseCardBack({
           </div>
 
           {/* Below-min reps warning */}
-          {exercise.minReps != null && recentSessions.length > 0 && recentSessions[0].avgReps < exercise.minReps && (
+          {exercise.minReps != null && lastProgressSession !== undefined && lastProgressSession.avgReps < exercise.minReps && (
             <div
               data-testid="below-min-reps-warning"
               style={{
@@ -297,9 +303,10 @@ export function ExerciseCardBack({
             </p>
             <div style={{ display: "flex", flexDirection: "column" }} data-testid="recent-sessions">
               {recentSessions.map((h, i) => {
-                const prev = recentSessions[i + 1];
-                const isWeightUp = prev !== undefined && h.weight > prev.weight;
-                const isWeightDown = prev !== undefined && h.weight < prev.weight;
+                // Compare against the next older normal session; light sessions get no arrows.
+                const prev = recentSessions.slice(i + 1).find((r) => !r.deload);
+                const isWeightUp = !h.deload && prev !== undefined && h.weight > prev.weight;
+                const isWeightDown = !h.deload && prev !== undefined && h.weight < prev.weight;
                 const date = new Date(h.date).toLocaleDateString(undefined, { month: "short", day: "numeric" });
                 return (
                   <div
@@ -321,6 +328,11 @@ export function ExerciseCardBack({
                     <span style={{ fontSize: "11px", color: "var(--color-text-muted)", flex: 1 }}>
                       {h.repsPerSet.join(", ")}
                     </span>
+                    {h.deload && (
+                      <span data-testid="recent-session-light" title="Light session: not used for progress" style={{ fontSize: "10px", fontWeight: 600, color: "var(--color-text-faint)" }}>
+                        Light
+                      </span>
+                    )}
                   </div>
                 );
               })}

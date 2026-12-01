@@ -34,12 +34,32 @@ export const DEFAULT_SETTINGS: Settings = { showSeparateBars: false, weightUnit:
 export type RepsInReserve = "0" | "1-2" | "3+";
 export const REPS_IN_RESERVE_OPTIONS: RepsInReserve[] = ["0", "1-2", "3+"];
 
+/**
+ * An exercise's progression state at the start of a session. Kept on the
+ * active session so a light (deload) session can put every exercise back to
+ * where it was before the session, as if its sets had not been logged.
+ */
+export interface ProgressSnapshot {
+  id: number;
+  weight: number;
+  lastReps: number | null;
+  lastRepsSets?: number[] | null;
+  lastTrend?: "up" | "down" | null;
+  previousWeight?: number | null;
+  weightChangedInSession?: number | null;
+}
+
 export interface Session {
   id: number;
   startedAt: string;
   endedAt: string | null;
   archived?: boolean;
   legacy?: boolean; // true when the session predates per-set timestamps (see migrateStorage)
+  // Light (deload) session: it still counts as a session, but its reps and
+  // weights are ignored for progression, progress charts and "last time".
+  deload?: boolean;
+  // Exercise state captured at session start; removed when the session ends.
+  progressSnapshot?: ProgressSnapshot[];
 }
 
 export interface SessionSet {
@@ -370,21 +390,61 @@ export function getActiveSession(): Session | null {
   return getSessions().find((s) => s.endedAt === null) ?? null;
 }
 
+function snapshotExercise(ex: Exercise): ProgressSnapshot {
+  return {
+    id: ex.id,
+    weight: ex.weight,
+    lastReps: ex.lastReps,
+    lastRepsSets: ex.lastRepsSets ? [...ex.lastRepsSets] : (ex.lastRepsSets ?? null),
+    lastTrend: ex.lastTrend ?? null,
+    previousWeight: ex.previousWeight ?? null,
+    weightChangedInSession: ex.weightChangedInSession ?? null,
+  };
+}
+
 export function startSession(): Session {
   const session: Session = {
     id: nextId(),
     startedAt: new Date().toISOString(),
     endedAt: null,
+    progressSnapshot: getExercises().map(snapshotExercise),
   };
   save(KEYS.sessions, [...getSessions(), session]);
   return session;
 }
 
-export function endSession(id: number): Session {
+/**
+ * Put every exercise used in a session back to its state before the session,
+ * so a light (deload) session leaves no mark on progression. Uses the
+ * snapshot taken at session start; for sessions started before snapshots
+ * existed, falls back to each exercise's first set's prevLastReps.
+ */
+function restoreProgressFromSession(session: Session): void {
+  const sessionSets = getSessionSets(session.id);
+  const usedIds = new Set(sessionSets.map((s) => s.exerciseId));
+  if (usedIds.size === 0) return;
+  const snapshot = new Map((session.progressSnapshot ?? []).map((p) => [p.id, p]));
+  save(KEYS.exercises, getExercises().map((ex) => {
+    if (!usedIds.has(ex.id)) return ex;
+    const snap = snapshot.get(ex.id);
+    if (snap) {
+      const { id: _id, ...fields } = snap;
+      return { ...ex, ...fields };
+    }
+    const firstSet = sessionSets.find((s) => s.exerciseId === ex.id)!;
+    return { ...ex, lastReps: firstSet.prevLastReps };
+  }));
+}
+
+export function endSession(id: number, options: { deload?: boolean } = {}): Session {
   const sessions = getSessions();
-  const updated = sessions.map((s) =>
-    s.id === id ? { ...s, endedAt: new Date().toISOString() } : s
-  );
+  const session = sessions.find((s) => s.id === id);
+  if (options.deload && session) restoreProgressFromSession(session);
+  const updated = sessions.map((s) => {
+    if (s.id !== id) return s;
+    const { progressSnapshot: _snapshot, ...rest } = s;
+    return { ...rest, endedAt: new Date().toISOString(), ...(options.deload ? { deload: true } : {}) };
+  });
   save(KEYS.sessions, updated);
 
   // Clear "was X" weight indicators that were already displayed this session.
@@ -576,11 +636,13 @@ export interface ExerciseSessionHistory {
   repsPerSet: number[];
   totalReps: number;
   avgReps: number;
+  deload?: boolean; // light session: shown in history but ignored for progress
 }
 
 /**
  * Return per-session history for one exercise, sorted oldest-first.
- * Only includes completed (ended) sessions.
+ * Only includes completed (ended) sessions. Light (deload) sessions are
+ * included and flagged with `deload: true`.
  */
 export function getExerciseHistory(exerciseId: number): ExerciseSessionHistory[] {
   const allSets = getAllSessionSets();
@@ -610,6 +672,7 @@ export function getExerciseHistory(exerciseId: number): ExerciseSessionHistory[]
       repsPerSet,
       totalReps,
       avgReps: totalReps / repsPerSet.length,
+      ...(session.deload ? { deload: true } : {}),
     });
   }
 
@@ -618,7 +681,8 @@ export function getExerciseHistory(exerciseId: number): ExerciseSessionHistory[]
 
 /**
  * Return the sets logged for an exercise in its most recent completed session,
- * excluding the current active session. Returns [] if no history exists.
+ * excluding the current active session and light (deload) sessions. Returns []
+ * if no history exists.
  */
 function getLastSessionSets(exerciseId: number, currentSessionId: number | null): SessionSet[] {
   const exerciseSets = getAllSessionSets().filter(
@@ -630,7 +694,7 @@ function getLastSessionSets(exerciseId: number, currentSessionId: number | null)
   const sessionIds = [...new Set(exerciseSets.map((set) => set.sessionId))];
   const completedSessions = sessionIds
     .map((id) => sessionMap.get(id))
-    .filter((s): s is Session => s != null && s.endedAt !== null);
+    .filter((s): s is Session => s != null && s.endedAt !== null && !s.deload);
 
   if (completedSessions.length === 0) return [];
 

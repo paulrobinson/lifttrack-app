@@ -47,7 +47,8 @@ export function buildHistoryData(): HistorySessionEntry[] {
   const exerciseSessionWeights = new Map<number, Map<number, { weight: number; startedAt: string }>>();
   for (const set of allSets) {
     const sess = sessionById.get(set.sessionId);
-    if (!sess) continue;
+    // Light (deload) sessions don't count as a baseline for "weight up".
+    if (!sess || sess.deload) continue;
     if (!exerciseSessionWeights.has(set.exerciseId)) {
       exerciseSessionWeights.set(set.exerciseId, new Map());
     }
@@ -90,7 +91,7 @@ export function buildHistoryData(): HistorySessionEntry[] {
         const history = exerciseHistory.get(exerciseId) ?? [];
         const idx = history.findIndex((h) => h.sessionId === session.id);
         const prevWeight = idx > 0 ? history[idx - 1].weight : null;
-        const weightIncreased = prevWeight !== null && set.weight > prevWeight;
+        const weightIncreased = !session.deload && prevWeight !== null && set.weight > prevWeight;
 
         exerciseEntries.push({
           exerciseId,
@@ -134,12 +135,13 @@ export function generateLogText(entries: HistorySessionEntry[], weightUnit: "kg"
     lines.push(`Session: ${dateStr}`);
     lines.push(`Time: ${timeStr}${durationStr ? ` · Duration: ${durationStr}` : ""} · ${exercises.length} exercise${exercises.length !== 1 ? "s" : ""}`);
     if (catSummary) lines.push(`Category: ${catSummary}`);
+    if (session.deload) lines.push("Light session (deload): not used for progress");
     lines.push("");
 
     for (const ex of exercises) {
       const prev = ex.prevLastReps ?? 0;
-      const isUp = prev > 0 && ex.repsAchieved > prev;
-      const isDown = prev > 0 && ex.repsAchieved < prev;
+      const isUp = !session.deload && prev > 0 && ex.repsAchieved > prev;
+      const isDown = !session.deload && prev > 0 && ex.repsAchieved < prev;
       const trend = isUp ? " ↑" : isDown ? " ↓" : "";
       const weightNote = ex.weightIncreased ? " (↑wt)" : "";
       const rirNote = ex.rir ? ` (${ex.rir} left)` : "";
@@ -177,8 +179,10 @@ function SessionLogCard({ entry, showArchive, showDelete, onArchive, onUnarchive
     ? (() => { const m = Math.round((endDate.getTime() - startDate.getTime()) / 60000); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`; })()
     : "";
 
-  const upCount = exercises.filter((e) => { const p = e.prevLastReps ?? 0; return p > 0 && e.repsAchieved > p; }).length;
-  const downCount = exercises.filter((e) => { const p = e.prevLastReps ?? 0; return p > 0 && e.repsAchieved < p; }).length;
+  // Light (deload) sessions show no up/down trends: their reps aren't a measure of progress.
+  const isLight = session.deload === true;
+  const upCount = isLight ? 0 : exercises.filter((e) => { const p = e.prevLastReps ?? 0; return p > 0 && e.repsAchieved > p; }).length;
+  const downCount = isLight ? 0 : exercises.filter((e) => { const p = e.prevLastReps ?? 0; return p > 0 && e.repsAchieved < p; }).length;
   const weightUpCount = exercises.filter((e) => e.weightIncreased).length;
   const categorySummary = getCategorySummary(exercises);
 
@@ -199,6 +203,11 @@ function SessionLogCard({ entry, showArchive, showDelete, onArchive, onUnarchive
           )}
         </div>
         <div style={{ display: "flex", gap: "5px", flexWrap: "wrap", justifyContent: "flex-end", marginTop: "2px" }}>
+          {isLight && (
+            <span data-testid={`badge-light-${session.id}`} title="Light session: not used for progress" style={{ fontSize: "10px", fontWeight: 700, color: "var(--color-text-muted)", background: "var(--color-surface-2, hsl(220 12% 18%))", border: "1px solid var(--color-border)", borderRadius: "99px", padding: "2px 8px", whiteSpace: "nowrap" }}>
+              Light
+            </span>
+          )}
           {upCount > 0 && (
             <span style={{ fontSize: "10px", fontWeight: 700, color: "hsl(142 70% 50%)", background: "hsl(142 50% 14%)", border: "1px solid hsl(142 40% 25%)", borderRadius: "99px", padding: "2px 8px", whiteSpace: "nowrap" }}>
               {upCount} up
@@ -220,8 +229,8 @@ function SessionLogCard({ entry, showArchive, showDelete, onArchive, onUnarchive
       <div style={{ borderTop: "1px solid hsl(220 10% 18%)", marginTop: "8px" }}>
         {exercises.map((ex) => {
           const prev = ex.prevLastReps ?? 0;
-          const isUp = prev > 0 && ex.repsAchieved > prev;
-          const isDown = prev > 0 && ex.repsAchieved < prev;
+          const isUp = !isLight && prev > 0 && ex.repsAchieved > prev;
+          const isDown = !isLight && prev > 0 && ex.repsAchieved < prev;
           return (
             <div key={ex.exerciseId} style={{ display: "flex", alignItems: "center", padding: "5px 0", borderBottom: "1px solid hsl(220 10% 18%)" }}>
               <span style={{ flex: 1, fontWeight: 600, fontSize: "var(--text-xs)", color: "var(--color-text)", minWidth: 0, marginRight: "8px" }}>

@@ -365,3 +365,22 @@ describe("buildGymLogExport difficulty rating", () => {
     expect("rir" in sess.exercises[1]).toBe(false);
   });
 });
+
+describe("light (deload) sessions in the export", () => {
+  it("marks light sessions with deload: true and omits the flag otherwise", () => {
+    const ex = createExercise(makeExercise());
+    const normal = startSession();
+    logSet({ sessionId: normal.id, exerciseId: ex.id, weight: 60, repsAchieved: 10 });
+    endSession(normal.id);
+    const light = startSession();
+    logSet({ sessionId: light.id, exerciseId: ex.id, weight: 40, repsAchieved: 8 });
+    endSession(light.id, { deload: true });
+
+    const { sessions } = buildGymLogExport();
+    const exportedNormal = sessions.find((s) => s.id.startsWith(`${normal.id}-`))!;
+    const exportedLight = sessions.find((s) => s.id.startsWith(`${light.id}-`))!;
+    expect("deload" in exportedNormal).toBe(false);
+    expect(exportedLight.deload).toBe(true);
+    expect(exportedLight.exercises[0].sets).toEqual([expect.objectContaining({ kg: 40, reps: 8 })]);
+  });
+});

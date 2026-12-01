@@ -81,6 +81,7 @@ export default function LiftTracker() {
   const [showAddSheet, setShowAddSheet] = useState(false);
   const [showAddCategoryDialog, setShowAddCategoryDialog] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [endAsLight, setEndAsLight] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [isReordering, setIsReordering] = useState(false);
   const [droppedId, setDroppedId] = useState<number | null>(null);
@@ -131,9 +132,9 @@ export default function LiftTracker() {
     setSetLogs([]);
   };
 
-  const handleEndSession = () => {
+  const handleEndSession = (light = false) => {
     if (!activeSession) return;
-    endSession(activeSession.id);
+    endSession(activeSession.id, { deload: light });
     // Optionally share the full history right away: navigator.share must run
     // synchronously in the click handler or iOS Safari loses the user activation.
     // The exercise list export goes at the top of the file.
@@ -306,7 +307,7 @@ export default function LiftTracker() {
                 Start Workout
               </button>
             ) : (
-              <button className="btn btn-end" onClick={() => setConfirmEnd(true)} data-testid="btn-end-session">
+              <button className="btn btn-end" onClick={() => { setEndAsLight(false); setConfirmEnd(true); }} data-testid="btn-end-session">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2" /></svg>
                 End
               </button>
@@ -589,14 +590,33 @@ export default function LiftTracker() {
         <Modal onClose={() => setConfirmEnd(false)}>
           <div style={{ textAlign: "center" }}>
             <p style={{ fontWeight: 700, fontSize: "var(--text-base)", marginBottom: "8px" }}>End session?</p>
-            <p style={{ fontSize: "var(--text-xs)", color: "var(--color-text-muted)", lineHeight: 1.6, marginBottom: "24px" }}>
-              Your logged reps will be saved and your exercises updated.
+            <p style={{ fontSize: "var(--text-xs)", color: "var(--color-text-muted)", lineHeight: 1.6, marginBottom: "16px" }} data-testid="end-session-description">
+              {endAsLight
+                ? "Your sets will be saved and count as a session, but your exercises stay where they were before it."
+                : "Your logged reps will be saved and your exercises updated."}
             </p>
+            <label
+              style={{ display: "flex", alignItems: "flex-start", gap: "10px", textAlign: "left", fontSize: "var(--text-xs)", lineHeight: 1.5, marginBottom: "20px", cursor: "pointer" }}
+            >
+              <input
+                type="checkbox"
+                checked={endAsLight}
+                onChange={(e) => setEndAsLight(e.target.checked)}
+                data-testid="checkbox-light-session"
+                style={{ marginTop: "2px", width: "16px", height: "16px", flexShrink: 0 }}
+              />
+              <span>
+                <span style={{ fontWeight: 700 }}>Light session (deload)</span>
+                <span style={{ display: "block", color: "var(--color-text-muted)" }}>
+                  Not used for progress: no rep or weight changes, and left out of your progress charts.
+                </span>
+              </span>
+            </label>
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <button
                 className="btn btn-end"
                 style={{ width: "100%", justifyContent: "center", padding: "12px" }}
-                onClick={() => { setConfirmEnd(false); handleEndSession(); }}
+                onClick={() => { setConfirmEnd(false); handleEndSession(endAsLight); }}
                 data-testid="btn-end-confirm"
               >
                 End session

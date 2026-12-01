@@ -1,31 +1,55 @@
 {
-  "schema": 1,
-  "date": "2026-11-27",
-  "generatedAt": "2026-11-26T19:51:42Z",
-  "session": {
-    "focus": "Back",
-    "note": "19 km CF Run on Sat: leave 1–2 reps in reserve, no grinding"
+ "schema": 1,
+ "date": "2026-12-02",
+ "generatedAt": "2026-12-01T19:54:07Z",
+ "session": {
+  "focus": "Back",
+  "note": "CrossFit tonight (cleans, KB swings): leave ~2 reps in reserve, spare the grip"
+ },
+ "exercises": {
+  "Pull Ups": {
+   "target": "3 × 5–6 @ BW",
+   "reps": 5,
+   "setReps": [
+    6
+   ],
+   "note": "Try 6 on set 1 only if clean; stop short of failure"
   },
-  "exercises": {
-    "Rear Delt Fly": {
-      "target": "3 × 14–15 @ 45 kg",
-      "note": "Before face pulls. Last: 14, 14, 12 — aim 14+ on all three"
-    },
-    "Pull Ups": {
-      "target": "3 × 5 @ BW",
-      "note": "Last: 5, 5, 4 — aim 5 on all three"
-    },
-    "DB Rows": {
-      "target": "3 × 9–10 @ 30 kg",
-      "note": "Last: 9, 9, 9 — get one set of 10"
-    },
-    "Cable Row": {
-      "target": "3 × 11–12 @ 52 kg",
-      "note": "Last: 12, 11, 11 — aim 12 on two sets"
-    },
-    "Face Pulls": {
-      "target": "3 × 12–15 @ next weight up",
-      "note": "15 × 3 at 36 kg last time — go up one step"
-    }
+  "DB Rows": {
+   "target": "3 × 10–11 @ 30 kg",
+   "reps": 10,
+   "setReps": [
+    11
+   ],
+   "note": "+1 rep on set 1; straps if grip fades"
+  },
+  "Cable Row": {
+   "target": "3 × 11–12 @ 52 kg",
+   "reps": [
+    11,
+    12
+   ],
+   "setReps": [
+    12,
+    12
+   ],
+   "note": "Close to 12s: go up next time if all 3 hit 12"
+  },
+  "Rear Delt Fly": {
+   "target": "3 × 14–15 @ 45 kg",
+   "reps": [
+    14,
+    15
+   ],
+   "note": "Before face pulls; controlled"
+  },
+  "Face Pulls": {
+   "target": "3 × 12–13 @ 41 kg",
+   "reps": 12,
+   "setReps": [
+    13
+   ],
+   "note": "New weight last time: aim +1 rep on set 1"
   }
+ }
 }

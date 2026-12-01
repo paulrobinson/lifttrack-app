@@ -304,22 +304,33 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
   const [isFlipped, setIsFlipped] = useState(false);
 
   // ── Multi-bar mode state
-  const [loggedRepsSets, setLoggedRepsSets] = useState<(number | null)[]>(() => {
-    if (!wasLogged) return Array(exercise.sets).fill(null);
-    const slots = Array<number | null>(exercise.sets).fill(null);
-    preloadedSets.slice(0, exercise.sets).forEach((s, i) => { slots[i] = s.repsAchieved; });
+  // Which bar each stored set belongs to: its recorded setIndex, or for older
+  // sets without one, the next free bar in the order they were logged.
+  const [preloadedSlots] = useState<(SessionSet | null)[]>(() => {
+    const slots = Array<SessionSet | null>(exercise.sets).fill(null);
+    const unplaced: SessionSet[] = [];
+    for (const s of preloadedSets) {
+      const i = s.setIndex;
+      if (i !== undefined && i >= 0 && i < exercise.sets && slots[i] === null) slots[i] = s;
+      else unplaced.push(s);
+    }
+    for (const s of unplaced) {
+      const free = slots.indexOf(null);
+      if (free === -1) break;
+      slots[free] = s;
+    }
     return slots;
   });
-  const [loggedSetIds, setLoggedSetIds] = useState<(number | null)[]>(() => {
-    if (!wasLogged) return Array(exercise.sets).fill(null);
-    const slots = Array<number | null>(exercise.sets).fill(null);
-    preloadedSets.slice(0, exercise.sets).forEach((s, i) => { slots[i] = s.id; });
-    return slots;
-  });
-  const [loggedOrder, setLoggedOrder] = useState<number[]>(() => {
-    if (!wasLogged) return [];
-    return Array.from({ length: Math.min(preloadedSets.length, exercise.sets) }, (_, i) => i);
-  });
+  const [loggedRepsSets, setLoggedRepsSets] = useState<(number | null)[]>(() =>
+    preloadedSlots.map((s) => (s ? s.repsAchieved : null)));
+  const [loggedSetIds, setLoggedSetIds] = useState<(number | null)[]>(() =>
+    preloadedSlots.map((s) => (s ? s.id : null)));
+  const [loggedOrder, setLoggedOrder] = useState<number[]>(() =>
+    preloadedSlots
+      .map((s, i) => ({ s, i }))
+      .filter((x): x is { s: SessionSet; i: number } => x.s !== null)
+      .sort((a, b) => preloadedSets.indexOf(a.s) - preloadedSets.indexOf(b.s))
+      .map((x) => x.i));
 
   // ── Derived
   const isSingleMode = !settings.showSeparateBars;
@@ -334,7 +345,13 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
   loggedRepsSetsRef.current = loggedRepsSets;
   const loggedSetIdsRef = useRef(loggedSetIds);
   loggedSetIdsRef.current = loggedSetIds;
+  // Only sync when the mode actually changes. Running this on mount filled
+  // every bar with the last set's reps when an exercise was part-logged, so
+  // after a tab switch or reload unlogged sets looked done.
+  const syncedModeRef = useRef(isSingleMode);
   useEffect(() => {
+    if (syncedModeRef.current === isSingleMode) return;
+    syncedModeRef.current = isSingleMode;
     if (isSingleMode) {
       if (loggedRepsSetsRef.current.every((r) => r !== null)) {
         setLoggedReps(Math.min(...(loggedRepsSetsRef.current as number[])));

@@ -157,7 +157,7 @@ export default function LiftTracker() {
 
   const handleEndSession = (light = false) => {
     if (!activeSession) return;
-    endSession(activeSession.id, { deload: light });
+    const ended = endSession(activeSession.id, { deload: light });
     // Optionally share the full history right away: navigator.share must run
     // synchronously in the click handler or iOS Safari loses the user activation.
     // The exercise list export goes at the top of the file.
@@ -166,7 +166,7 @@ export default function LiftTracker() {
         title: "Export failed",
         description: err instanceof Error ? err.message : String(err),
         variant: "destructive",
-      }), { includeExerciseList: true });
+      }), { includeExerciseList: true, fileDate: ended.endedAt ? new Date(ended.endedAt) : undefined });
     }
     setSummaryLogs([...setLogs]);
     setShowSummary(true);

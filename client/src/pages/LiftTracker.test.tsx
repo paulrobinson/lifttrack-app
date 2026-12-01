@@ -2829,6 +2829,32 @@ describe("full-history JSON export", () => {
     expect(screen.getByTestId("summary-sheet")).toBeInTheDocument();
   });
 
+  it("a session ended the next day is dated by its last set, in the file name and inside", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+    try {
+      vi.setSystemTime(new Date(2026, 10, 30, 7, 0, 0));
+      const user = userEvent.setup();
+      saveSettings({ ...DEFAULT_SETTINGS, shareOnEndSession: true });
+      const ex = createExercise(makeExercise({ name: "Bench Press", weight: 60 }));
+      const share = stubShare();
+      renderApp();
+      await user.click(screen.getByTestId("btn-start-session"));
+      vi.setSystemTime(new Date(2026, 10, 30, 7, 45, 0));
+      logSet({ sessionId: getActiveSession()!.id, exerciseId: ex.id, weight: 60, repsAchieved: 8 });
+      vi.setSystemTime(new Date(2026, 11, 1, 9, 0, 0)); // forgot to end until the next morning
+      await user.click(screen.getByTestId("btn-end-session"));
+      await user.click(screen.getByTestId("btn-end-confirm"));
+
+      const file = share.mock.calls[0][0].files![0];
+      expect(file.name).toMatch(/^gym-log-20261130-0745\d{2}\.json$/);
+      const data = JSON.parse(await file.text());
+      expect(data.sessions[0].start.slice(0, 10)).toBe("2026-11-30");
+      expect(data.sessions[0].end.slice(0, 16)).toBe(data.sessions[0].exercises[0].sets[0].t.slice(0, 16));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("End workout puts the exercise list export at the top of the dump", async () => {
     const user = userEvent.setup();
     saveSettings({ ...DEFAULT_SETTINGS, shareOnEndSession: true });

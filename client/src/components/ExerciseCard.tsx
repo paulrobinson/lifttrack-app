@@ -24,7 +24,7 @@ import {
 } from "@/lib/storage";
 import { ExerciseCardBack } from "./ExerciseCardBack";
 import { CoachExerciseNoteLine } from "./CoachNotes";
-import type { CoachExerciseNote } from "@/lib/coachNotes";
+import { type CoachExerciseNote, type RepTarget, repTargetForSet, repTargetForAllSets } from "@/lib/coachNotes";
 import { IconCheck, IconDecline, IconUp, IconEdit, IconStarFilled, IconStarEmpty, IconChart, IconFeather } from "./icons";
 import { ExerciseSheet } from "./Dialogs";
 import type { SetLog } from "./types";
@@ -45,7 +45,7 @@ export function computeSetOutcome(
 
 // ─── Rep Bar Row ────────────────────────────────────────────────────────────────
 
-function RepBarRow({ maxReps, minReps, referenceReps, isActive, loggedReps, onTap, testIdSuffix }: {
+function RepBarRow({ maxReps, minReps, referenceReps, isActive, loggedReps, onTap, testIdSuffix, target = null }: {
   maxReps: number;
   minReps?: number;
   referenceReps: number | null;
@@ -53,6 +53,7 @@ function RepBarRow({ maxReps, minReps, referenceReps, isActive, loggedReps, onTa
   loggedReps: number | null;
   onTap: (r: number) => void;
   testIdSuffix?: string;
+  target?: RepTarget | null; // coach's suggested reps, marked in purple and kept after logging
 }) {
   const squares = Array.from({ length: maxReps }, (_, i) => i + 1);
   const suffix = testIdSuffix ?? "";
@@ -63,6 +64,8 @@ function RepBarRow({ maxReps, minReps, referenceReps, isActive, loggedReps, onTa
   };
 
   const isBelowMin = (rep: number) => minReps != null && minReps > 1 && rep < minReps;
+
+  const isTarget = (rep: number) => target !== null && rep >= target.min && rep <= target.max;
 
   const isRefMarker = (rep: number) =>
     loggedReps === null && referenceReps !== null && referenceReps > 0 && rep === referenceReps;
@@ -91,6 +94,7 @@ function RepBarRow({ maxReps, minReps, referenceReps, isActive, loggedReps, onTa
             tabIndex={tappable ? 0 : -1}
             style={{ cursor: tappable ? "pointer" : "default" }}
           >
+            {isTarget(rep) && <span className="rep-target-marker" data-testid={`rep-target${suffix}-${rep}`} />}
             {isRefMarker(rep) && <span className="rep-ref-marker" />}
             {showLabel(rep) && <span className="rep-label">{rep}</span>}
           </button>
@@ -102,7 +106,8 @@ function RepBarRow({ maxReps, minReps, referenceReps, isActive, loggedReps, onTa
 
 // ─── Rep Bar ────────────────────────────────────────────────────────────────────
 
-function RepBar({ exercise, isActive, loggedReps, loggedRepsSets, onTap, onTapSet, onUndoSet, settings }: {
+function RepBar({ exercise, isActive, loggedReps, loggedRepsSets, onTap, onTapSet, onUndoSet, settings, coachNote = null }: {
+  coachNote?: CoachExerciseNote | null;
   exercise: Exercise;
   isActive: boolean;
   loggedReps: number | null;
@@ -130,6 +135,7 @@ function RepBar({ exercise, isActive, loggedReps, loggedRepsSets, onTap, onTapSe
         isActive={isActive}
         loggedReps={loggedReps}
         onTap={onTap}
+        target={repTargetForAllSets(coachNote, exercise.sets)}
       />
     );
   }
@@ -156,6 +162,7 @@ function RepBar({ exercise, isActive, loggedReps, loggedRepsSets, onTap, onTapSe
                   loggedReps={setLogged}
                   onTap={() => {}}
                   testIdSuffix={`-set-${i}`}
+                  target={repTargetForSet(coachNote, i)}
                 />
               </div>
             );
@@ -171,6 +178,7 @@ function RepBar({ exercise, isActive, loggedReps, loggedRepsSets, onTap, onTapSe
               loggedReps={setLogged}
               onTap={(r) => onTapSet?.(i, r)}
               testIdSuffix={`-set-${i}`}
+              target={repTargetForSet(coachNote, i)}
             />
           );
         })}
@@ -623,11 +631,11 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
         {isSingleMode && (
           loggedReps !== null && isActive ? (
             <div onClick={() => { setLoggedReps(null); setIsDecline(false); setIsUp(false); singleModeSetIdsRef.current.forEach((id) => deleteSessionSetById(id)); singleModeSetIdsRef.current = []; updateExercise(exercise.id, { lastReps: exerciseInitRef.current.lastReps, lastRepsSets: exerciseInitRef.current.lastRepsSets, lastTrend: exerciseInitRef.current.lastTrend }); onExerciseChanged(); onSetUndone(exercise.id); }} style={{ cursor: "pointer" }}>
-              <RepBar exercise={exercise} isActive={false} loggedReps={loggedReps} onTap={() => {}} settings={settings} />
+              <RepBar exercise={exercise} isActive={false} loggedReps={loggedReps} onTap={() => {}} settings={settings} coachNote={coachNote} />
               <p className="undo-hint">Tap bar to undo</p>
             </div>
           ) : (
-            <RepBar exercise={exercise} isActive={isActive && loggedReps === null} loggedReps={loggedReps} onTap={handleRepTap} settings={settings} />
+            <RepBar exercise={exercise} isActive={isActive && loggedReps === null} loggedReps={loggedReps} onTap={handleRepTap} settings={settings} coachNote={coachNote} />
           )
         )}
 
@@ -642,6 +650,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
             onTapSet={handleRepTapSet}
             onUndoSet={handleUndoSet}
             settings={settings}
+            coachNote={coachNote}
           />
         )}
 

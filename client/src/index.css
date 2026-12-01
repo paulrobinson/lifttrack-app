@@ -160,6 +160,19 @@
     pointer-events: none;
   }
 
+  /* Coach target marker: purple strip along the top of each square in the
+     coach's suggested rep range. Stays visible after logging. */
+  .rep-target-marker {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    right: 4px;
+    height: 3px;
+    border-radius: 2px;
+    background: hsl(265 75% 68%);
+    pointer-events: none;
+  }
+
   /* ---- Sortable card wrapper ---- */
   /* Prevent iOS text selection, magnifier, and copy callout on long press */
   .exercise-sortable {

@@ -12,6 +12,10 @@ import {
   londonDate,
   parseCoachNotes,
   readCachedCoachNotes,
+  parseRepTarget,
+  repTargetFromText,
+  repTargetForSet,
+  repTargetForAllSets,
 } from "./coachNotes";
 
 function sample(overrides: Record<string, unknown> = {}) {
@@ -236,5 +240,65 @@ describe("isCurrent / upcomingLabel", () => {
     const bstNow = new Date("2026-07-14T23:10:00Z"); // 00:10 BST, Wed 15 July
     expect(upcomingLabel(parseCoachNotes(sample({ date: "2026-07-15" })), bstNow)).toBeNull();
     expect(upcomingLabel(parseCoachNotes(sample({ date: "2026-07-16" })), bstNow)).toBe("Thu 16 Jul");
+  });
+});
+
+// ─── Rep targets ─────────────────────────────────────────────────────────────
+
+describe("rep targets", () => {
+  it.each([
+    [10, { min: 10, max: 10 }],
+    [[9, 10], { min: 9, max: 10 }],
+    [[10, 9], { min: 9, max: 10 }],
+    ["10", null],
+    [[9], null],
+    [[9, 10, 11], null],
+    [0, null],
+    [2.5, null],
+    [null, null],
+  ])("parseRepTarget(%j)", (input, expected) => {
+    expect(parseRepTarget(input)).toEqual(expected);
+  });
+
+  it.each([
+    ["3 × 9–10 @ 30 kg", { min: 9, max: 10 }],
+    ["3 × 5 @ BW", { min: 5, max: 5 }],
+    ["3 x 12-15 @ next weight up", { min: 12, max: 15 }],
+    ["3×14—15", { min: 14, max: 15 }],
+    ["next weight up", null],
+    ["", null],
+  ])("repTargetFromText(%j)", (input, expected) => {
+    expect(repTargetFromText(input)).toEqual(expected);
+  });
+
+  it("parseCoachNotes reads reps and setReps, ignoring bad values", () => {
+    const notes = parseCoachNotes(sample({
+      exercises: {
+        "DB Rows": { target: "3 × 9–10 @ 30 kg", note: "one set of 10", reps: 9, setReps: [10, null, "x"] },
+        "Cable Row": { target: "3 × 11–12", note: "", reps: [11, 12] },
+        "Plain": { target: "3 × 8", note: "", reps: "eight", setReps: ["x"] },
+      },
+    }))!;
+    expect(notes.exercises["db rows"].reps).toEqual({ min: 9, max: 9 });
+    expect(notes.exercises["db rows"].setReps).toEqual([{ min: 10, max: 10 }, null, null]);
+    expect(notes.exercises["cable row"].reps).toEqual({ min: 11, max: 12 });
+    expect(notes.exercises["cable row"].setReps).toBeUndefined();
+    expect(notes.exercises["plain"]).toEqual({ target: "3 × 8", note: "" });
+  });
+
+  it("repTargetForSet prefers the per-set target, then reps, then the text", () => {
+    const note = { target: "3 × 8–10", note: "", reps: { min: 9, max: 9 }, setReps: [{ min: 10, max: 10 }, null] };
+    expect(repTargetForSet(note, 0)).toEqual({ min: 10, max: 10 });
+    expect(repTargetForSet(note, 1)).toEqual({ min: 9, max: 9 });
+    expect(repTargetForSet(note, 2)).toEqual({ min: 9, max: 9 });
+    expect(repTargetForSet({ target: "3 × 8–10", note: "" }, 1)).toEqual({ min: 8, max: 10 });
+    expect(repTargetForSet({ target: "go up a weight", note: "" }, 0)).toBeNull();
+    expect(repTargetForSet(null, 0)).toBeNull();
+  });
+
+  it("repTargetForAllSets spans every set's target", () => {
+    const note = { target: "", note: "", reps: { min: 9, max: 9 }, setReps: [{ min: 10, max: 10 }] };
+    expect(repTargetForAllSets(note, 3)).toEqual({ min: 9, max: 10 });
+    expect(repTargetForAllSets({ target: "nothing", note: "" }, 3)).toBeNull();
   });
 });

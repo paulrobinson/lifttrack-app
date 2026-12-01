@@ -13,6 +13,7 @@ import {
   saveSettings,
   toIsoWithOffset,
   setExerciseRir,
+  setExerciseLight,
   DEFAULT_SETTINGS,
   type Exercise,
 } from "./storage";
@@ -382,5 +383,32 @@ describe("light (deload) sessions in the export", () => {
     expect("deload" in exportedNormal).toBe(false);
     expect(exportedLight.deload).toBe(true);
     expect(exportedLight.exercises[0].sets).toEqual([expect.objectContaining({ kg: 40, reps: 8 })]);
+  });
+});
+
+describe("light exercises in the export", () => {
+  it("flags the light exercise only, and not the session", () => {
+    const light = createExercise(makeExercise({ name: "Pec Deck" }));
+    const normal = createExercise(makeExercise({ name: "Cable Row" }));
+    const session = startSession();
+    setExerciseLight(session.id, light.id, true);
+    logSet({ sessionId: session.id, exerciseId: light.id, weight: 40, repsAchieved: 8 });
+    logSet({ sessionId: session.id, exerciseId: normal.id, weight: 52, repsAchieved: 12 });
+    endSession(session.id);
+
+    const exported = buildGymLogExport().sessions[0];
+    expect("deload" in exported).toBe(false);
+    expect(exported.exercises.find((e) => e.name === "Pec Deck")!.deload).toBe(true);
+    expect("deload" in exported.exercises.find((e) => e.name === "Cable Row")!).toBe(false);
+  });
+
+  it("doesn't repeat the flag on exercises when the whole session is light", () => {
+    const ex = createExercise(makeExercise());
+    const session = startSession();
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 40, repsAchieved: 8 });
+    endSession(session.id, { deload: true });
+    const exported = buildGymLogExport().sessions[0];
+    expect(exported.deload).toBe(true);
+    expect("deload" in exported.exercises[0]).toBe(false);
   });
 });

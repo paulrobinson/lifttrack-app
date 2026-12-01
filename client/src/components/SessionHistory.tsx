@@ -9,6 +9,7 @@ import {
   archiveSession,
   unarchiveSession,
   deleteArchivedSession,
+  isExerciseLight,
 } from "@/lib/storage";
 import { getCategorySummary, exportGymLog } from "@/lib/gymLogExport";
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +28,7 @@ export interface HistoryExerciseEntry {
   prevLastReps: number | null;
   weightIncreased: boolean;
   rir?: RepsInReserve | null; // difficulty rating (reps left in reserve), if recorded
+  light?: boolean; // done light (whole session or just this exercise): no trends shown
 }
 
 export interface HistorySessionEntry {
@@ -48,7 +50,7 @@ export function buildHistoryData(): HistorySessionEntry[] {
   for (const set of allSets) {
     const sess = sessionById.get(set.sessionId);
     // Light (deload) sessions don't count as a baseline for "weight up".
-    if (!sess || sess.deload) continue;
+    if (!sess || isExerciseLight(sess, set.exerciseId)) continue;
     if (!exerciseSessionWeights.has(set.exerciseId)) {
       exerciseSessionWeights.set(set.exerciseId, new Map());
     }
@@ -91,7 +93,8 @@ export function buildHistoryData(): HistorySessionEntry[] {
         const history = exerciseHistory.get(exerciseId) ?? [];
         const idx = history.findIndex((h) => h.sessionId === session.id);
         const prevWeight = idx > 0 ? history[idx - 1].weight : null;
-        const weightIncreased = !session.deload && prevWeight !== null && set.weight > prevWeight;
+        const light = isExerciseLight(session, exerciseId);
+        const weightIncreased = !light && prevWeight !== null && set.weight > prevWeight;
 
         exerciseEntries.push({
           exerciseId,
@@ -102,6 +105,7 @@ export function buildHistoryData(): HistorySessionEntry[] {
           prevLastReps: set.prevLastReps,
           weightIncreased,
           ...(rirByExercise.has(exerciseId) ? { rir: rirByExercise.get(exerciseId)! } : {}),
+          ...(light ? { light: true } : {}),
         });
       });
 
@@ -140,12 +144,14 @@ export function generateLogText(entries: HistorySessionEntry[], weightUnit: "kg"
 
     for (const ex of exercises) {
       const prev = ex.prevLastReps ?? 0;
-      const isUp = !session.deload && prev > 0 && ex.repsAchieved > prev;
-      const isDown = !session.deload && prev > 0 && ex.repsAchieved < prev;
+      const light = session.deload === true || ex.light === true;
+      const isUp = !light && prev > 0 && ex.repsAchieved > prev;
+      const isDown = !light && prev > 0 && ex.repsAchieved < prev;
       const trend = isUp ? " ↑" : isDown ? " ↓" : "";
       const weightNote = ex.weightIncreased ? " (↑wt)" : "";
       const rirNote = ex.rir ? ` (${ex.rir} left)` : "";
-      lines.push(`  ${ex.exerciseName.padEnd(35)} ${ex.weight}${weightUnit} × ${ex.repsAchieved}${trend}${weightNote}${rirNote}`);
+      const lightNote = !session.deload && ex.light ? " (light)" : "";
+      lines.push(`  ${ex.exerciseName.padEnd(35)} ${ex.weight}${weightUnit} × ${ex.repsAchieved}${trend}${weightNote}${rirNote}${lightNote}`);
     }
 
     lines.push("");
@@ -181,8 +187,9 @@ function SessionLogCard({ entry, showArchive, showDelete, onArchive, onUnarchive
 
   // Light (deload) sessions show no up/down trends: their reps aren't a measure of progress.
   const isLight = session.deload === true;
-  const upCount = isLight ? 0 : exercises.filter((e) => { const p = e.prevLastReps ?? 0; return p > 0 && e.repsAchieved > p; }).length;
-  const downCount = isLight ? 0 : exercises.filter((e) => { const p = e.prevLastReps ?? 0; return p > 0 && e.repsAchieved < p; }).length;
+  const counted = isLight ? [] : exercises.filter((e) => !e.light);
+  const upCount = counted.filter((e) => { const p = e.prevLastReps ?? 0; return p > 0 && e.repsAchieved > p; }).length;
+  const downCount = counted.filter((e) => { const p = e.prevLastReps ?? 0; return p > 0 && e.repsAchieved < p; }).length;
   const weightUpCount = exercises.filter((e) => e.weightIncreased).length;
   const categorySummary = getCategorySummary(exercises);
 
@@ -229,8 +236,9 @@ function SessionLogCard({ entry, showArchive, showDelete, onArchive, onUnarchive
       <div style={{ borderTop: "1px solid hsl(220 10% 18%)", marginTop: "8px" }}>
         {exercises.map((ex) => {
           const prev = ex.prevLastReps ?? 0;
-          const isUp = !isLight && prev > 0 && ex.repsAchieved > prev;
-          const isDown = !isLight && prev > 0 && ex.repsAchieved < prev;
+          const exLight = isLight || ex.light === true;
+          const isUp = !exLight && prev > 0 && ex.repsAchieved > prev;
+          const isDown = !exLight && prev > 0 && ex.repsAchieved < prev;
           return (
             <div key={ex.exerciseId} style={{ display: "flex", alignItems: "center", padding: "5px 0", borderBottom: "1px solid hsl(220 10% 18%)" }}>
               <span style={{ flex: 1, fontWeight: 600, fontSize: "var(--text-xs)", color: "var(--color-text)", minWidth: 0, marginRight: "8px" }}>
@@ -240,6 +248,9 @@ function SessionLogCard({ entry, showArchive, showDelete, onArchive, onUnarchive
                 {ex.weight}{weightUnit} × {ex.repsAchieved}
                 {ex.rir && (
                   <span style={{ color: "var(--color-text-faint)" }} data-testid="history-rir" title="Reps left in reserve"> · {ex.rir} left</span>
+                )}
+                {!isLight && ex.light && (
+                  <span style={{ color: "var(--color-text-faint)" }} data-testid="history-exercise-light" title="Done light: not used for progress"> · light</span>
                 )}
               </span>
               <div style={{ width: "30px", display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "2px", flexShrink: 0 }}>

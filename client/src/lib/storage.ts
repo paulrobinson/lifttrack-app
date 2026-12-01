@@ -58,6 +58,9 @@ export interface Session {
   // Light (deload) session: it still counts as a session, but its reps and
   // weights are ignored for progression, progress charts and "last time".
   deload?: boolean;
+  // Exercises done light in an otherwise normal session: treated like a
+  // light session, but only for these exercises.
+  lightExerciseIds?: number[];
   // Exercise state captured at session start; removed when the session ends.
   progressSnapshot?: ProgressSnapshot[];
 }
@@ -419,9 +422,9 @@ export function startSession(): Session {
  * snapshot taken at session start; for sessions started before snapshots
  * existed, falls back to each exercise's first set's prevLastReps.
  */
-function restoreProgressFromSession(session: Session): void {
+function restoreProgressFromSession(session: Session, onlyIds?: Set<number>): void {
   const sessionSets = getSessionSets(session.id);
-  const usedIds = new Set(sessionSets.map((s) => s.exerciseId));
+  const usedIds = new Set(sessionSets.map((s) => s.exerciseId).filter((id) => !onlyIds || onlyIds.has(id)));
   if (usedIds.size === 0) return;
   const snapshot = new Map((session.progressSnapshot ?? []).map((p) => [p.id, p]));
   save(KEYS.exercises, getExercises().map((ex) => {
@@ -449,20 +452,50 @@ export function setSessionDeload(id: number, deload: boolean): Session | null {
   return updated.find((s) => s.id === id) ?? null;
 }
 
+/** Whether an exercise was done light in a session: the whole session is light, or just that exercise. */
+export function isExerciseLight(session: Pick<Session, "deload" | "lightExerciseIds"> | null | undefined, exerciseId: number): boolean {
+  if (!session) return false;
+  return session.deload === true || (session.lightExerciseIds ?? []).includes(exerciseId);
+}
+
+/** Mark one exercise as light (or normal) in an active session. */
+export function setExerciseLight(sessionId: number, exerciseId: number, light: boolean): Session | null {
+  const sessions = getSessions();
+  const updated = sessions.map((s) => {
+    if (s.id !== sessionId) return s;
+    const ids = new Set(s.lightExerciseIds ?? []);
+    if (light) ids.add(exerciseId); else ids.delete(exerciseId);
+    const { lightExerciseIds: _old, ...rest } = s;
+    return ids.size > 0 ? { ...rest, lightExerciseIds: [...ids] } : rest;
+  });
+  save(KEYS.sessions, updated);
+  return updated.find((s) => s.id === sessionId) ?? null;
+}
+
 /**
  * End a session. It ends as a light (deload) session if `options.deload` is
  * true, or, when the option isn't given, if it was marked light during the
- * session.
+ * session. Otherwise only the exercises marked light are treated as light.
  */
 export function endSession(id: number, options: { deload?: boolean } = {}): Session {
   const sessions = getSessions();
   const session = sessions.find((s) => s.id === id);
   const deload = options.deload ?? session?.deload === true;
-  if (deload && session) restoreProgressFromSession(session);
+  const usedIds = new Set(getSessionSets(id).map((s) => s.exerciseId));
+  const lightIds = deload ? [] : (session?.lightExerciseIds ?? []).filter((exId) => usedIds.has(exId));
+  if (session) {
+    if (deload) restoreProgressFromSession(session);
+    else if (lightIds.length > 0) restoreProgressFromSession(session, new Set(lightIds));
+  }
   const updated = sessions.map((s) => {
     if (s.id !== id) return s;
-    const { progressSnapshot: _snapshot, deload: _deload, ...rest } = s;
-    return { ...rest, endedAt: new Date().toISOString(), ...(deload ? { deload: true } : {}) };
+    const { progressSnapshot: _snapshot, deload: _deload, lightExerciseIds: _light, ...rest } = s;
+    return {
+      ...rest,
+      endedAt: new Date().toISOString(),
+      ...(deload ? { deload: true } : {}),
+      ...(lightIds.length > 0 ? { lightExerciseIds: lightIds } : {}),
+    };
   });
   save(KEYS.sessions, updated);
 
@@ -655,13 +688,13 @@ export interface ExerciseSessionHistory {
   repsPerSet: number[];
   totalReps: number;
   avgReps: number;
-  deload?: boolean; // light session: shown in history but ignored for progress
+  deload?: boolean; // done light (whole session or just this exercise): shown but ignored for progress
 }
 
 /**
  * Return per-session history for one exercise, sorted oldest-first.
- * Only includes completed (ended) sessions. Light (deload) sessions are
- * included and flagged with `deload: true`.
+ * Only includes completed (ended) sessions. Sessions where the exercise was
+ * done light are included and flagged with `deload: true`.
  */
 export function getExerciseHistory(exerciseId: number): ExerciseSessionHistory[] {
   const allSets = getAllSessionSets();
@@ -691,7 +724,7 @@ export function getExerciseHistory(exerciseId: number): ExerciseSessionHistory[]
       repsPerSet,
       totalReps,
       avgReps: totalReps / repsPerSet.length,
-      ...(session.deload ? { deload: true } : {}),
+      ...(isExerciseLight(session, exerciseId) ? { deload: true } : {}),
     });
   }
 
@@ -700,7 +733,7 @@ export function getExerciseHistory(exerciseId: number): ExerciseSessionHistory[]
 
 /**
  * Return the sets logged for an exercise in its most recent completed session,
- * excluding the current active session and light (deload) sessions. Returns []
+ * excluding the current active session and sessions where it was done light. Returns []
  * if no history exists.
  */
 function getLastSessionSets(exerciseId: number, currentSessionId: number | null): SessionSet[] {
@@ -713,7 +746,7 @@ function getLastSessionSets(exerciseId: number, currentSessionId: number | null)
   const sessionIds = [...new Set(exerciseSets.map((set) => set.sessionId))];
   const completedSessions = sessionIds
     .map((id) => sessionMap.get(id))
-    .filter((s): s is Session => s != null && s.endedAt !== null && !s.deload);
+    .filter((s): s is Session => s != null && s.endedAt !== null && !isExerciseLight(s, exerciseId));
 
   if (completedSessions.length === 0) return [];
 

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import LiftTracker from "./LiftTracker";
-import { createExercise, updateExercise, getExercises, getActiveSession, saveExercisesOrder, getCategories, saveCategories, startSession, endSession, logSet, logSetBulk, archiveSession, getSessions, getSessionSets, getAllSessionSets, saveSettings, getSettings, DEFAULT_SETTINGS, deleteSessionSetById } from "@/lib/storage";
+import { createExercise, updateExercise, getExercises, getActiveSession, saveExercisesOrder, getCategories, saveCategories, startSession, endSession, logSet, logSetBulk, archiveSession, getSessions, getSessionSets, getAllSessionSets, saveSettings, getSettings, DEFAULT_SETTINGS, deleteSessionSetById, setExerciseLight } from "@/lib/storage";
 import { generateLogText, type HistorySessionEntry } from "@/components/SessionHistory";
 import { buildExportText } from "@/lib/exerciseListExport";
 
@@ -3172,5 +3172,70 @@ describe("light session toggle in the header", () => {
     unmount();
     renderApp();
     expect(screen.getByTestId("toggle-light-session")).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("light toggle on exercise cards", () => {
+  it("is only shown during a session", async () => {
+    const ex = createExercise(makeExercise());
+    const user = userEvent.setup();
+    renderApp();
+    const card = screen.getByTestId(`exercise-card-${ex.id}`);
+    expect(within(card).queryByTestId("btn-exercise-light")).not.toBeInTheDocument();
+    await user.click(screen.getByTestId("btn-start-session"));
+    expect(within(screen.getByTestId(`exercise-card-${ex.id}`)).getByTestId("btn-exercise-light")).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("marks just that exercise light and shows a Light badge", async () => {
+    const ex = createExercise(makeExercise({ name: "Pull Ups" }));
+    const other = createExercise(makeExercise({ name: "Dips", sortOrder: 1 }));
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByTestId("btn-start-session"));
+    const card = screen.getByTestId(`exercise-card-${ex.id}`);
+    await user.click(within(card).getByTestId("btn-exercise-light"));
+
+    expect(within(card).getByTestId("btn-exercise-light")).toHaveAttribute("aria-pressed", "true");
+    expect(within(card).getByTestId("badge-exercise-light")).toBeInTheDocument();
+    expect(getActiveSession()!.lightExerciseIds).toEqual([ex.id]);
+    expect(within(screen.getByTestId(`exercise-card-${other.id}`)).getByTestId("btn-exercise-light")).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(within(card).getByTestId("btn-exercise-light"));
+    expect(getActiveSession()!.lightExerciseIds).toBeUndefined();
+  });
+
+  it("hides the Down badge for a light exercise", async () => {
+    const ex = createExercise(makeExercise({ name: "Pull Ups", lastReps: 8 }));
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByTestId("btn-start-session"));
+    const card = screen.getByTestId(`exercise-card-${ex.id}`);
+    await user.click(within(card).getByTestId("btn-exercise-light"));
+    await user.click(within(card).getByTestId("rep-square-4"));
+    expect(within(card).queryByTestId("badge-down")).not.toBeInTheDocument();
+  });
+
+  it("is locked on when the whole session is light", async () => {
+    const ex = createExercise(makeExercise());
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByTestId("btn-start-session"));
+    await user.click(screen.getByTestId("toggle-light-session"));
+    const button = within(screen.getByTestId(`exercise-card-${ex.id}`)).getByTestId("btn-exercise-light");
+    expect(button).toHaveAttribute("aria-pressed", "true");
+    expect(button).toBeDisabled();
+  });
+
+  it("shows 'light' against the exercise in the session log", async () => {
+    const ex = createExercise(makeExercise({ lastReps: 8 }));
+    const session = startSession();
+    setExerciseLight(session.id, ex.id, true);
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 0, repsAchieved: 4 });
+    endSession(session.id);
+    const user = userEvent.setup();
+    renderApp();
+    await user.click(screen.getByTestId("btn-open-log"));
+    expect(screen.getByTestId("history-exercise-light")).toBeInTheDocument();
+    expect(screen.queryByTestId(`badge-light-${session.id}`)).not.toBeInTheDocument();
   });
 });

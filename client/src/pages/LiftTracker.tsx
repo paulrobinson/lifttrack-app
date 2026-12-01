@@ -26,6 +26,8 @@ import {
   startSession,
   endSession,
   setSessionDeload,
+  setExerciseLight,
+  isExerciseLight,
   updateExercise,
   getCategories,
   addCategory,
@@ -140,6 +142,18 @@ export default function LiftTracker() {
     const updated = setSessionDeload(activeSession.id, !isLightSession);
     if (updated) setActiveSession(updated);
   };
+
+  const handleToggleExerciseLight = (exerciseId: number) => {
+    if (!activeSession) return;
+    const updated = setExerciseLight(activeSession.id, exerciseId, !isExerciseLight(activeSession, exerciseId));
+    if (updated) setActiveSession(updated);
+  };
+
+  const lightProps = (exerciseId: number) => ({
+    isLight: isExerciseLight(activeSession, exerciseId),
+    sessionLight: isLightSession,
+    onToggleLight: () => handleToggleExerciseLight(exerciseId),
+  });
 
   const handleEndSession = (light = false) => {
     if (!activeSession) return;
@@ -493,6 +507,7 @@ export default function LiftTracker() {
               onFavouriteToggle={() => { updateExercise(ex.id, { isFavourite: !ex.isFavourite }); refreshExercises(); }}
               settings={settings}
               coachNote={coachNoteFor(ex.name)}
+              {...lightProps(ex.id)}
             />
           ))
         ) : activeTab === FAVOURITES_TAB ? (
@@ -509,6 +524,7 @@ export default function LiftTracker() {
               onFavouriteToggle={() => { updateExercise(ex.id, { isFavourite: !ex.isFavourite }); refreshExercises(); }}
               settings={settings}
               coachNote={coachNoteFor(ex.name)}
+              {...lightProps(ex.id)}
             />
           ))
         ) : (
@@ -537,6 +553,8 @@ export default function LiftTracker() {
                   onFavouriteToggle={() => { updateExercise(ex.id, { isFavourite: !ex.isFavourite }); refreshExercises(); }}
                   settings={settings}
                   coachNote={coachNoteFor(ex.name)}
+                  {...lightProps(ex.id)}
+              {...lightProps(ex.id)}
                 />
               ))}
             </SortableContext>

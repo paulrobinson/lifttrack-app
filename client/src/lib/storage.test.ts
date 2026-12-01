@@ -32,6 +32,8 @@ import {
   getLastSessionRir,
   setExerciseRir,
   setSessionDeload,
+  setExerciseLight,
+  isExerciseLight,
   DEFAULT_CATEGORIES,
   type Exercise,
 } from "./storage";
@@ -1407,5 +1409,76 @@ describe("marking a session light while it's active", () => {
     const ended = endSession(session.id, { deload: false });
     expect(ended.deload).toBeUndefined();
     expect(getExercises().find((e) => e.id === ex.id)!.lastReps).toBe(11);
+  });
+});
+
+describe("light exercises within a normal session", () => {
+  it("setExerciseLight adds and removes an exercise on the active session", () => {
+    const session = startSession();
+    expect(setExerciseLight(session.id, 5, true)!.lightExerciseIds).toEqual([5]);
+    expect(setExerciseLight(session.id, 7, true)!.lightExerciseIds).toEqual([5, 7]);
+    expect(setExerciseLight(session.id, 5, false)!.lightExerciseIds).toEqual([7]);
+    expect("lightExerciseIds" in setExerciseLight(session.id, 7, false)!).toBe(false);
+  });
+
+  it("isExerciseLight is true for light exercises and for every exercise in a light session", () => {
+    expect(isExerciseLight({ lightExerciseIds: [3] }, 3)).toBe(true);
+    expect(isExerciseLight({ lightExerciseIds: [3] }, 4)).toBe(false);
+    expect(isExerciseLight({ deload: true }, 4)).toBe(true);
+    expect(isExerciseLight(null, 4)).toBe(false);
+  });
+
+  it("only the light exercise is put back when the session ends", () => {
+    const light = createExercise(makeExercise({ name: "Light one", lastReps: 9 }));
+    const normal = createExercise(makeExercise({ name: "Normal one", lastReps: 9 }));
+    const session = startSession();
+    setExerciseLight(session.id, light.id, true);
+    logSet({ sessionId: session.id, exerciseId: light.id, weight: 10, repsAchieved: 5 });
+    logSet({ sessionId: session.id, exerciseId: normal.id, weight: 20, repsAchieved: 11 });
+    const ended = endSession(session.id);
+
+    expect(getExercises().find((e) => e.id === light.id)!.lastReps).toBe(9);
+    expect(getExercises().find((e) => e.id === normal.id)!.lastReps).toBe(11);
+    expect(ended.deload).toBeUndefined();
+    expect(ended.lightExerciseIds).toEqual([light.id]);
+  });
+
+  it("drops light marks for exercises that weren't done", () => {
+    const done = createExercise(makeExercise({ name: "Done" }));
+    const skipped = createExercise(makeExercise({ name: "Skipped" }));
+    const session = startSession();
+    setExerciseLight(session.id, skipped.id, true);
+    logSet({ sessionId: session.id, exerciseId: done.id, weight: 20, repsAchieved: 10 });
+    const ended = endSession(session.id);
+    expect(ended.lightExerciseIds).toBeUndefined();
+  });
+
+  it("a whole light session doesn't also keep per-exercise marks", () => {
+    const ex = createExercise(makeExercise());
+    const session = startSession();
+    setExerciseLight(session.id, ex.id, true);
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 10, repsAchieved: 5 });
+    const ended = endSession(session.id, { deload: true });
+    expect(ended.deload).toBe(true);
+    expect(ended.lightExerciseIds).toBeUndefined();
+  });
+
+  it("history and 'last time' ignore the light exercise but not the others", () => {
+    const light = createExercise(makeExercise({ name: "Light one" }));
+    const normal = createExercise(makeExercise({ name: "Normal one" }));
+    const first = startSession();
+    logSet({ sessionId: first.id, exerciseId: light.id, weight: 30, repsAchieved: 10 });
+    logSet({ sessionId: first.id, exerciseId: normal.id, weight: 30, repsAchieved: 10 });
+    endSession(first.id);
+    const second = startSession();
+    setExerciseLight(second.id, light.id, true);
+    logSet({ sessionId: second.id, exerciseId: light.id, weight: 15, repsAchieved: 6 });
+    logSet({ sessionId: second.id, exerciseId: normal.id, weight: 32.5, repsAchieved: 8 });
+    endSession(second.id);
+
+    expect(getExerciseHistory(light.id).find((h) => h.sessionId === second.id)!.deload).toBe(true);
+    expect(getExerciseHistory(normal.id).find((h) => h.sessionId === second.id)!.deload).toBeUndefined();
+    expect(getLastSessionWeight(light.id, null)).toBe(30);
+    expect(getLastSessionWeight(normal.id, null)).toBe(32.5);
   });
 });

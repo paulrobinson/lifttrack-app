@@ -25,7 +25,7 @@ import {
 import { ExerciseCardBack } from "./ExerciseCardBack";
 import { CoachExerciseNoteLine } from "./CoachNotes";
 import type { CoachExerciseNote } from "@/lib/coachNotes";
-import { IconCheck, IconDecline, IconUp, IconEdit, IconStarFilled, IconStarEmpty, IconChart } from "./icons";
+import { IconCheck, IconDecline, IconUp, IconEdit, IconStarFilled, IconStarEmpty, IconChart, IconFeather } from "./icons";
 import { ExerciseSheet } from "./Dialogs";
 import type { SetLog } from "./types";
 
@@ -221,7 +221,7 @@ function DifficultyRating({ value, previous, disabled, onSelect }: {
 
 // ─── Exercise Card ──────────────────────────────────────────────────────────────
 
-export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSetUndone, onExerciseChanged, onTabSwitch, onFavouriteToggle, settings, coachNote = null }: {
+export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSetUndone, onExerciseChanged, onTabSwitch, onFavouriteToggle, settings, coachNote = null, isLight = false, sessionLight = false, onToggleLight }: {
   exercise: Exercise;
   isActive: boolean;
   sessionId: number | null;
@@ -232,6 +232,9 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
   onFavouriteToggle: () => void;
   settings: Settings;
   coachNote?: CoachExerciseNote | null;
+  isLight?: boolean;        // done light this session (whole session or just this exercise)
+  sessionLight?: boolean;   // the whole session is light, so the per-exercise toggle is locked on
+  onToggleLight?: () => void;
 }) {
   // ── Restore state on remount ──────────────────────────────────────────────
   // Switching tabs unmounts and remounts exercise cards, losing local state.
@@ -514,6 +517,20 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
               {daysSinceLastDone}d
             </span>
           )}
+          {isActive && onToggleLight && (
+            <button
+              onClick={(e) => { e.stopPropagation(); if (!sessionLight) onToggleLight(); }}
+              className="btn-edit"
+              data-testid="btn-exercise-light"
+              aria-pressed={isLight}
+              aria-label={sessionLight ? "Whole session is light" : isLight ? "Done light: tap to count for progress" : "Mark this exercise as light"}
+              title={sessionLight ? "The whole session is light" : isLight ? "Light: not used for progress" : "Mark this exercise as light"}
+              disabled={sessionLight}
+              style={isLight ? { color: "hsl(200 70% 65%)", opacity: sessionLight ? 0.6 : 1 } : undefined}
+            >
+              <IconFeather />
+            </button>
+          )}
           <button
             onClick={() => setIsFlipped(true)}
             className="btn-edit"
@@ -569,12 +586,17 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
             </span>
           )}
 
-          {isComplete && isDecline && (
+          {isActive && isLight && !sessionLight && (
+            <span data-testid="badge-exercise-light" style={{ display: "inline-flex", alignItems: "center", gap: "3px", padding: "2px 8px 2px 6px", borderRadius: "99px", background: "hsl(200 50% 14%)", border: "1px solid hsl(200 40% 30%)", color: "hsl(200 70% 65%)", fontSize: "10px", fontWeight: 700 }}>
+              Light
+            </span>
+          )}
+          {isComplete && isDecline && !isLight && (
             <span data-testid="badge-down" style={{ display: "inline-flex", alignItems: "center", gap: "3px", padding: "2px 8px 2px 6px", borderRadius: "99px", background: "hsl(25 60% 18%)", border: "1px solid hsl(25 50% 30%)", color: "var(--color-warning)", fontSize: "10px", fontWeight: 700 }}>
               <IconDecline /> Down
             </span>
           )}
-          {isComplete && isUp && (
+          {isComplete && isUp && !isLight && (
             <span data-testid="badge-up" style={{ display: "inline-flex", alignItems: "center", gap: "3px", padding: "2px 8px 2px 6px", borderRadius: "99px", background: "hsl(142 50% 14%)", border: "1px solid hsl(142 40% 25%)", color: "hsl(142 70% 50%)", fontSize: "10px", fontWeight: 700 }}>
               <IconUp /> Up
             </span>
@@ -699,7 +721,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
 
 // ─── Sortable Exercise Card Wrapper ─────────────────────────────────────────────
 
-export function SortableExerciseCard({ exercise, isReordering, isDropped, isActive, sessionId, onSetLogged, onSetUndone, onExerciseChanged, onTabSwitch, onFavouriteToggle, settings, coachNote = null }: {
+export function SortableExerciseCard({ exercise, isReordering, isDropped, isActive, sessionId, onSetLogged, onSetUndone, onExerciseChanged, onTabSwitch, onFavouriteToggle, settings, coachNote = null, isLight = false, sessionLight = false, onToggleLight }: {
   exercise: Exercise;
   isReordering: boolean;
   isDropped: boolean;
@@ -712,6 +734,9 @@ export function SortableExerciseCard({ exercise, isReordering, isDropped, isActi
   onFavouriteToggle: () => void;
   settings: Settings;
   coachNote?: CoachExerciseNote | null;
+  isLight?: boolean;
+  sessionLight?: boolean;
+  onToggleLight?: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: exercise.id });
 
@@ -744,6 +769,9 @@ export function SortableExerciseCard({ exercise, isReordering, isDropped, isActi
           onFavouriteToggle={onFavouriteToggle}
           settings={settings}
           coachNote={coachNote}
+          isLight={isLight}
+          sessionLight={sessionLight}
+          onToggleLight={onToggleLight}
         />
       </div>
     </div>

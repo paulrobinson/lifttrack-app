@@ -1,55 +1,42 @@
 {
  "schema": 1,
- "date": "2026-12-02",
- "generatedAt": "2026-12-01T19:54:07Z",
+ "date": "2026-12-03",
+ "generatedAt": "2026-12-02T19:53:28Z",
  "session": {
-  "focus": "Back",
-  "note": "CrossFit tonight (cleans, KB swings): leave ~2 reps in reserve, spare the grip"
+  "focus": "Legs",
+  "note": "Z2 run + chest class later, 23 km run Sat: leave 2–3 reps, no failure"
  },
  "exercises": {
-  "Pull Ups": {
-   "target": "3 × 5–6 @ BW",
-   "reps": 5,
-   "setReps": [
-    6
-   ],
-   "note": "Try 6 on set 1 only if clean; stop short of failure"
-  },
-  "DB Rows": {
-   "target": "3 × 10–11 @ 30 kg",
+  "Seated Leg Curl": {
+   "target": "3 × 10–11 @ 23 kg",
    "reps": 10,
    "setReps": [
     11
    ],
-   "note": "+1 rep on set 1; straps if grip fades"
+   "note": "+1 rep on the first set; 2 in reserve"
   },
-  "Cable Row": {
-   "target": "3 × 11–12 @ 52 kg",
+  "Leg Extensions": {
+   "target": "3 × 9–10 @ 36 kg",
    "reps": [
-    11,
-    12
+    9,
+    10
    ],
-   "setReps": [
-    12,
-    12
-   ],
-   "note": "Close to 12s: go up next time if all 3 hit 12"
+   "note": "Controlled; stop with 2 reps left"
   },
-  "Rear Delt Fly": {
-   "target": "3 × 14–15 @ 45 kg",
-   "reps": [
-    14,
-    15
-   ],
-   "note": "Before face pulls; controlled"
+  "Calves": {
+   "target": "3 × 20 @ 97 kg",
+   "reps": 20,
+   "note": "Hold weight; pivot on mid-foot"
   },
-  "Face Pulls": {
-   "target": "3 × 12–13 @ 41 kg",
-   "reps": 12,
-   "setReps": [
-    13
-   ],
-   "note": "New weight last time: aim +1 rep on set 1"
+  "BB RDL": {
+   "target": "3 × 8 @ 25 kg",
+   "reps": 8,
+   "note": "Technique only: range and control"
+  },
+  "Hack Squat": {
+   "target": "3 × 8 @ sled",
+   "reps": 8,
+   "note": "Sled only today; easy with 23 km on Sat"
   }
  }
 }

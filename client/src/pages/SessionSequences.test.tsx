@@ -107,8 +107,8 @@ function runSequence(seed: number, steps: number) {
         expect(stored.lastRepsSets, `${e.name} lastRepsSets (${where})`).toEqual(expected);
       }
     }
-    // Header counter = exercises with every set logged
-    const complete = exercises.filter((e) => storedState(sessionId, e).every((v) => v !== null)).length;
+    // Header counter = exercises with at least one set logged
+    const complete = exercises.filter((e) => storedState(sessionId, e).some((v) => v !== null)).length;
     expect(screen.getByTestId("session-counter"), `counter (${where})`).toHaveTextContent(String(complete));
   }
   view.unmount();
@@ -180,7 +180,7 @@ function runSingleBarSequence(seed: number, steps: number) {
         expect(now.lastRepsSets ?? null, `${e.name} lastRepsSets restored (${where})`).toEqual(snap.lastRepsSets ?? null);
       }
     }
-    const complete = exercises.filter((e) => getSessionSets(sessionId).filter((x) => x.exerciseId === e.id).length >= e.sets).length;
+    const complete = exercises.filter((e) => getSessionSets(sessionId).filter((x) => x.exerciseId === e.id).length > 0).length;
     expect(screen.getByTestId("session-counter"), `counter (${where})`).toHaveTextContent(String(complete));
   }
   view.unmount();

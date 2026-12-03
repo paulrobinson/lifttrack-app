@@ -966,7 +966,7 @@ describe("separate bars mode", () => {
     expect(screen.getByTestId("done-check")).toBeInTheDocument();
   });
 
-  it("session counter increments only when all sets are logged in multi mode", async () => {
+  it("session counter counts an exercise once any set is logged in multi mode", async () => {
     const user = userEvent.setup();
     createExercise(makeExercise({ name: "Pull Ups", category: "Upper", sets: 3, maxReps: 12, lastReps: 8 }));
     renderApp();
@@ -983,12 +983,12 @@ describe("separate bars mode", () => {
     const multiContainers = screen.getAllByTestId("rep-bar-multi");
     const pullUpsContainer = multiContainers[0];
 
-    // Log first two sets — counter should still be 0 (not complete)
+    // A part-done exercise counts
     await user.click(within(pullUpsContainer).getByTestId("rep-square-set-0-8"));
     await user.click(within(pullUpsContainer).getByTestId("rep-square-set-1-8"));
-    expect(screen.getByTestId("session-counter").textContent).toContain("0");
+    expect(screen.getByTestId("session-counter").textContent).toContain("1");
 
-    // Log final set — now counter should be 1
+    // Finishing it doesn't count it twice
     await user.click(within(pullUpsContainer).getByTestId("rep-square-set-2-8"));
     expect(screen.getByTestId("session-counter").textContent).toContain("1");
   });

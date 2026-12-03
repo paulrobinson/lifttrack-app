@@ -3,6 +3,8 @@ import type { Exercise } from "@/lib/storage";
 export interface SetLog {
   exerciseId: number;
   exerciseName: string;
+  /** Done light (deload): not used for progress, so the summary shows a feather instead of trends. */
+  light?: boolean;
   repsAchieved: number;
   isDecline: boolean;
   isUp: boolean;

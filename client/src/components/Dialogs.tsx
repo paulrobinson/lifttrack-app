@@ -7,7 +7,7 @@ import {
   updateExercise,
 } from "@/lib/storage";
 import { Modal, cancelBtnStyle } from "./Modal";
-import { IconDecline, IconUp, IconArchive, IconTrash } from "./icons";
+import { IconDecline, IconUp, IconArchive, IconTrash, IconFeather } from "./icons";
 import type { SetLog } from "./types";
 
 // ─── Settings Panel ─────────────────────────────────────────────────────────────
@@ -362,8 +362,9 @@ export function ExerciseSheet({ exercise, defaultCategory, onSave, onClose, onRe
 // ─── Session Summary ────────────────────────────────────────────────────────────
 
 export function SessionSummary({ logs, onClose, weightUnit = "kg" }: { logs: SetLog[]; onClose: () => void; weightUnit?: "kg" | "lbs" }) {
-  const declineCount = logs.filter((l) => l.isDecline).length;
-  const upCount = logs.filter((l) => l.isUp).length;
+  const declineCount = logs.filter((l) => l.isDecline && !l.light).length;
+  const upCount = logs.filter((l) => l.isUp && !l.light).length;
+  const lightCount = logs.filter((l) => l.light).length;
 
   return (
     <div className="summary-overlay" onClick={onClose} data-testid="summary-overlay">
@@ -373,6 +374,7 @@ export function SessionSummary({ logs, onClose, weightUnit = "kg" }: { logs: Set
           {logs.length} exercise{logs.length !== 1 ? "s" : ""}
           {upCount > 0 && <span style={{ color: "hsl(142 70% 50%)" }}> · {upCount} up</span>}
           {declineCount > 0 && <span style={{ color: "var(--color-warning)" }}> · {declineCount} down</span>}
+          {lightCount > 0 && <span style={{ color: "hsl(200 70% 65%)" }}> · {lightCount} light</span>}
         </p>
 
         {logs.length === 0 ? (
@@ -390,18 +392,23 @@ export function SessionSummary({ logs, onClose, weightUnit = "kg" }: { logs: Set
                 <span style={{ fontSize: "var(--text-sm)", color: "var(--color-text-muted)" }}>
                   {log.weight}{weightUnit} × {log.repsAchieved}
                 </span>
-                {log.weightVsLastSession !== null && log.weightVsLastSession !== 0 && (
+                {log.light && (
+                  <span style={{ display: "inline-flex", alignItems: "center", color: "hsl(200 70% 65%)" }} data-testid="summary-light" title="Light: not used for progress" aria-label="Light">
+                    <IconFeather />
+                  </span>
+                )}
+                {!log.light && log.weightVsLastSession !== null && log.weightVsLastSession !== 0 && (
                   <span style={{ fontSize: "10px", fontWeight: 700, color: log.weightVsLastSession > 0 ? "hsl(220 70% 65%)" : "hsl(45 80% 55%)" }} data-testid={log.weightVsLastSession > 0 ? "summary-weight-increase" : "summary-weight-decrease"}>
                     {log.weightVsLastSession > 0 ? "↑" : "↓"} {log.weightVsLastSession > 0 ? "+" : ""}{log.weightVsLastSession}{weightUnit}
                   </span>
                 )}
-                {log.isDecline && (
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", color: "var(--color-warning)", fontSize: "10px", fontWeight: 700 }}>
+                {!log.light && log.isDecline && (
+                  <span data-testid="summary-decline" style={{ display: "inline-flex", alignItems: "center", gap: "3px", color: "var(--color-warning)", fontSize: "10px", fontWeight: 700 }}>
                     <IconDecline />
                   </span>
                 )}
-                {log.isUp && (
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "3px", color: "hsl(142 70% 50%)", fontSize: "10px", fontWeight: 700 }}>
+                {!log.light && log.isUp && (
+                  <span data-testid="summary-up" style={{ display: "inline-flex", alignItems: "center", gap: "3px", color: "hsl(142 70% 50%)", fontSize: "10px", fontWeight: 700 }}>
                     <IconUp />
                   </span>
                 )}

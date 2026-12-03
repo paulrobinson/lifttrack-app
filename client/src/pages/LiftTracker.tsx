@@ -168,7 +168,7 @@ export default function LiftTracker() {
         variant: "destructive",
       }), { includeExerciseList: true });
     }
-    setSummaryLogs([...setLogs]);
+    setSummaryLogs(setLogs.map((l) => ({ ...l, light: light || isExerciseLight(activeSession, l.exerciseId) })));
     setShowSummary(true);
     setActiveSession(null);
     refreshExercises();

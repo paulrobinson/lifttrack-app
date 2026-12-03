@@ -390,6 +390,25 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
   };
 
   // ── Multi-bar commit & tap
+  // An exercise with only some of its sets logged still counts as done (for
+  // the header counter and the end-of-session summary), without a trend.
+  const reportPartial = (sets: (number | null)[], weight: number) => {
+    const done = sets.filter((r): r is number => r !== null);
+    if (done.length === 0) { onSetUndone(exercise.id); return; }
+    const lsw = exerciseInitRef.current.lastSessionWeight;
+    onSetLogged({
+      exerciseId: exercise.id,
+      exerciseName: exercise.name,
+      repsAchieved: done.reduce((a, b) => a + b, 0),
+      isDecline: false,
+      isUp: false,
+      weight,
+      sets: exercise.sets,
+      weightVsLastSession: lsw !== null ? weight - lsw : null,
+      setsDone: done.length,
+    });
+  };
+
   const commitSetLog = (setIndex: number, reps: number, weight: number, currentSets: (number | null)[]) => {
     if (!sessionId) return;
     const newSets = currentSets.map((r, i) => (i === setIndex ? reps : r));
@@ -398,7 +417,9 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
     const created = logSet({ sessionId, exerciseId: exercise.id, weight, repsAchieved: reps, setIndex, rir });
     setLoggedSetIds((prev) => { const n = [...prev]; n[setIndex] = created.id; return n; });
     onExerciseChanged();
-    if (newSets.every((r) => r !== null)) {
+    if (!newSets.every((r) => r !== null)) {
+      reportPartial(newSets, weight);
+    } else {
       const { decline, up } = computeOutcomeForMulti(newSets as number[], weight);
       setIsDecline(decline);
       setIsUp(up);
@@ -433,7 +454,8 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
     setLoggedOrder((prev) => prev.filter((i) => i !== setIndex));
     if (setId !== null) deleteSessionSetById(setId);
     onExerciseChanged();
-    if (wasComplete) { setIsDecline(false); setIsUp(false); updateExercise(exercise.id, { lastTrend: exerciseInitRef.current.lastTrend }); onSetUndone(exercise.id); }
+    if (wasComplete) { setIsDecline(false); setIsUp(false); updateExercise(exercise.id, { lastTrend: exerciseInitRef.current.lastTrend }); }
+    reportPartial(loggedRepsSets.map((r, i) => (i === setIndex ? null : r)), exercise.weight);
   };
 
   // ── Difficulty rating: one option at a time; tapping the selected one clears it

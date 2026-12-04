@@ -252,9 +252,11 @@ export function ExerciseSheet({ exercise, defaultCategory, onSave, onClose, onRe
 
   const handleSave = () => {
     const parsedMinReps = parseInt(minReps);
+    // 0 is a valid weight (bodyweight), so only fall back when the field isn't a number
+    const parsedWeight = parseFloat(weight);
     const data: Partial<Exercise> = {
       name: name.trim() || exercise?.name || "New Exercise",
-      weight: parseFloat(weight) || exercise?.weight || 0,
+      weight: !isNaN(parsedWeight) && parsedWeight >= 0 ? parsedWeight : (exercise?.weight ?? 0),
       maxReps: parseInt(maxReps) || exercise?.maxReps || 12,
       minReps: !isNaN(parsedMinReps) && parsedMinReps > 0 ? parsedMinReps : undefined,
       sets: parseInt(sets) || exercise?.sets || 3,

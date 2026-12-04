@@ -66,14 +66,16 @@ export function parseImportText(text: string): ParseResult {
     const weight = parseFloat(fields["weight"].replace(/[^\d.]/g, "") || "0");
     const parsedSets = parseInt(fields["sets"]);
     const repValues = fields["reps"].split(/,/).map((s) => parseInt(s.trim())).filter((n) => !isNaN(n));
+    // The export writes "–" (or the app shows "-") for an exercise never done yet.
+    const neverDone = /^[–—\-?]$/.test(fields["reps"].trim());
 
     if (isNaN(maxReps)) return fail(blockStart, `"max reps" value "${fields["max reps"]}" is not a number.`);
     if (minRepsRaw && isNaN(minReps!)) return fail(blockStart, `"min reps" value "${minRepsRaw}" is not a number.`);
     if (isNaN(weight)) return fail(blockStart, `"weight" value "${fields["weight"]}" is not a number.`);
     if (isNaN(parsedSets))   return fail(blockStart, `"sets" value "${fields["sets"]}" is not a number.`);
-    if (repValues.length === 0) return fail(blockStart, `"reps" value "${fields["reps"]}" could not be parsed as a number.`);
+    if (repValues.length === 0 && !neverDone) return fail(blockStart, `"reps" value "${fields["reps"]}" could not be parsed as a number.`);
 
-    const lastReps = repValues[0];
+    const lastReps = neverDone ? null : repValues[0];
     const lastRepsSets = repValues.length > 1 ? repValues : undefined;
     const sets = lastRepsSets ? lastRepsSets.length : parsedSets;
 

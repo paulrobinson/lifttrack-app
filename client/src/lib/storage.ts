@@ -473,6 +473,23 @@ export function setExerciseLight(sessionId: number, exerciseId: number, light: b
 }
 
 /**
+ * If a session is ended more than this long after its last set, it was
+ * almost certainly left open by mistake, so it's treated as having ended
+ * when the last set was logged.
+ */
+export const FORGOTTEN_SESSION_GAP_MS = 2 * 60 * 60 * 1000;
+
+/** When a session should be recorded as ending: now, or its last set's time if it was left open. */
+export function sessionEndTime(sessionId: number, now: Date = new Date()): Date {
+  const times = getSessionSets(sessionId)
+    .map((s) => (s.t ? Date.parse(s.t) : NaN))
+    .filter((t) => !isNaN(t));
+  if (times.length === 0) return now;
+  const lastSet = Math.max(...times);
+  return now.getTime() - lastSet > FORGOTTEN_SESSION_GAP_MS ? new Date(lastSet) : now;
+}
+
+/**
  * End a session. It ends as a light (deload) session if `options.deload` is
  * true, or, when the option isn't given, if it was marked light during the
  * session. Otherwise only the exercises marked light are treated as light.
@@ -492,7 +509,7 @@ export function endSession(id: number, options: { deload?: boolean } = {}): Sess
     const { progressSnapshot: _snapshot, deload: _deload, lightExerciseIds: _light, ...rest } = s;
     return {
       ...rest,
-      endedAt: new Date().toISOString(),
+      endedAt: sessionEndTime(id).toISOString(),
       ...(deload ? { deload: true } : {}),
       ...(lightIds.length > 0 ? { lightExerciseIds: lightIds } : {}),
     };

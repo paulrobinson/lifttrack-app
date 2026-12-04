@@ -218,16 +218,20 @@ export function shareOrDownloadFile(
 /**
  * Build the full-history export and share it. Call synchronously from a click handler.
  * With includeExerciseList, the exercise list export goes at the top of the file
- * (used for the end-of-session dump).
+ * (used for the end-of-session dump). fileDate sets the date and time in the
+ * filename (default: now).
  */
 export function exportGymLog(
   onError?: (err: unknown) => void,
-  options: { includeExerciseList?: boolean } = {},
+  options: { includeExerciseList?: boolean; fileDate?: Date } = {},
 ): Promise<ShareOutcome> {
   try {
     const now = new Date();
-    const json = JSON.stringify(buildGymLogExport(now, options), null, 2);
-    return shareOrDownloadFile(json, gymLogFilename(now), onError);
+    const { fileDate, ...buildOptions } = options;
+    const json = JSON.stringify(buildGymLogExport(now, buildOptions), null, 2);
+    // At the end of a session the file is named after when the session ended,
+    // which differs from now when the session was left open by mistake.
+    return shareOrDownloadFile(json, gymLogFilename(fileDate ?? now), onError);
   } catch (err) {
     onError?.(err);
     return Promise.resolve("failed");

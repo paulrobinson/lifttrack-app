@@ -314,6 +314,13 @@ describe("exportGymLog", () => {
     expect(parsed.sessions[0].exercises[0].sets[0]).toMatchObject({ kg: 60, reps: 8 });
     await p;
   });
+
+  it("names the file after fileDate when given", async () => {
+    const { share } = stubShare(() => Promise.resolve(), () => true);
+    const p = exportGymLog(undefined, { fileDate: new Date(2026, 10, 30, 7, 45, 0) });
+    expect((share.mock.calls[0][0].files[0] as File).name).toBe("gym-log-20261130-074500.json");
+    await p;
+  });
 });
 
 describe("exercise list in the dump", () => {

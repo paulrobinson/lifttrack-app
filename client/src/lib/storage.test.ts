@@ -32,6 +32,8 @@ import {
   getLastSessionRir,
   setExerciseRir,
   setSessionDeload,
+  sessionEndTime,
+  FORGOTTEN_SESSION_GAP_MS,
   setExerciseLight,
   isExerciseLight,
   DEFAULT_CATEGORIES,
@@ -1480,5 +1482,47 @@ describe("light exercises within a normal session", () => {
     expect(getExerciseHistory(normal.id).find((h) => h.sessionId === second.id)!.deload).toBeUndefined();
     expect(getLastSessionWeight(light.id, null)).toBe(30);
     expect(getLastSessionWeight(normal.id, null)).toBe(32.5);
+  });
+});
+
+describe("ending a session that was left open", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("ends at the last set when ended more than 2 hours after it", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T07:00:00Z"));
+    const ex = createExercise(makeExercise());
+    const session = startSession();
+    vi.setSystemTime(new Date("2026-11-30T07:45:00Z"));
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 20, repsAchieved: 10 });
+    vi.setSystemTime(new Date("2026-12-01T09:00:00Z")); // ended the next morning
+    const ended = endSession(session.id);
+    expect(ended.endedAt).toBe("2026-11-30T07:45:00.000Z");
+  });
+
+  it("ends now when ended soon after the last set", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-30T07:00:00Z"));
+    const ex = createExercise(makeExercise());
+    const session = startSession();
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 20, repsAchieved: 10 });
+    vi.setSystemTime(new Date("2026-11-30T07:20:00Z"));
+    expect(endSession(session.id).endedAt).toBe("2026-11-30T07:20:00.000Z");
+  });
+
+  it("ends now when no sets were logged", () => {
+    const session = startSession();
+    const now = new Date(Date.now() + 5 * FORGOTTEN_SESSION_GAP_MS);
+    expect(sessionEndTime(session.id, now)).toBe(now);
+  });
+
+  it("ignores sets without a timestamp (legacy data)", () => {
+    const ex = createExercise(makeExercise());
+    const session = startSession();
+    logSet({ sessionId: session.id, exerciseId: ex.id, weight: 20, repsAchieved: 10 });
+    const raw = JSON.parse(localStorage.getItem("lt_session_sets")!);
+    localStorage.setItem("lt_session_sets", JSON.stringify(raw.map((x: object) => ({ ...x, t: null }))));
+    const now = new Date(Date.now() + 5 * FORGOTTEN_SESSION_GAP_MS);
+    expect(sessionEndTime(session.id, now)).toBe(now);
   });
 });

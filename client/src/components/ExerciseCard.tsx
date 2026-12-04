@@ -45,6 +45,18 @@ export function computeSetOutcome(
   return { decline, up };
 }
 
+/**
+ * Last session's total reps across `numSets` sets. When the number of sets
+ * has changed since, sets beyond last session's count use its single last
+ * reps value, and extra old sets are ignored, so the comparison is like for
+ * like.
+ */
+export function previousTotalForSets(lastRepsSets: number[], lastReps: number | null, numSets: number): number {
+  let total = 0;
+  for (let i = 0; i < numSets; i++) total += lastRepsSets[i] ?? lastReps ?? lastRepsSets[lastRepsSets.length - 1] ?? 0;
+  return total;
+}
+
 // ─── Rep Bar Row ────────────────────────────────────────────────────────────────
 
 function RepBarRow({ maxReps, minReps, referenceReps, isActive, loggedReps, onTap, testIdSuffix, target = null }: {
@@ -146,7 +158,9 @@ function RepBar({ exercise, isActive, loggedReps, loggedRepsSets, onTap, onTapSe
     );
   }
 
-  const numBars = initialRefs.current.lastRepsSets?.length ?? exercise.sets;
+  // One bar per set the exercise has now. Last session's per-set reps may be
+  // for a different number of sets if the exercise was edited since.
+  const numBars = exercise.sets;
   const anyLogged = loggedRepsSets?.some((r) => r !== null) ?? false;
 
   return (
@@ -371,7 +385,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
   const computeOutcomeForSingle = (reps: number, weight: number) => {
     const { lastReps, lastRepsSets } = exerciseInitRef.current;
     const prevTotal = lastRepsSets && lastRepsSets.length > 1
-      ? lastRepsSets.reduce((a, b) => a + b, 0)
+      ? previousTotalForSets(lastRepsSets, lastReps, exercise.sets)
       : lastReps;
     const currentReps = lastRepsSets && lastRepsSets.length > 1
       ? reps * exercise.sets
@@ -384,7 +398,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
     const { lastReps, lastRepsSets } = exerciseInitRef.current;
     const totalCurrent = completedSets.reduce((a, b) => a + b, 0);
     const prevTotal = lastRepsSets && lastRepsSets.length > 1
-      ? lastRepsSets.reduce((a, b) => a + b, 0)
+      ? previousTotalForSets(lastRepsSets, lastReps, completedSets.length)
       : (lastReps !== null ? lastReps * exercise.sets : null);
     const prevWeight = exerciseInitRef.current.lastSessionWeight ?? exerciseInitRef.current.weight;
     return computeSetOutcome(totalCurrent, weight, prevTotal, prevWeight);

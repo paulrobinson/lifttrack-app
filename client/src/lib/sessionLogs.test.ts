@@ -14,7 +14,7 @@ describe("rebuildSetLogs", () => {
     expect(rebuildSetLogs(session.id, true)).toEqual([]);
   });
 
-  it("lists only exercises with all their sets logged", () => {
+  it("lists part-done exercises with how many sets were logged, and no trend", () => {
     const done = createExercise(makeExercise({ name: "Done" }));
     const partial = createExercise(makeExercise({ name: "Partial" }));
     const session = startSession();
@@ -22,8 +22,10 @@ describe("rebuildSetLogs", () => {
     logSet({ sessionId: session.id, exerciseId: partial.id, weight: 60, repsAchieved: 10, setIndex: 0 });
 
     const logs = rebuildSetLogs(session.id, true);
-    expect(logs.map((l) => l.exerciseName)).toEqual(["Done"]);
+    expect(logs.map((l) => l.exerciseName)).toEqual(["Done", "Partial"]);
     expect(logs[0]).toMatchObject({ repsAchieved: 27, weight: 60, sets: 3 });
+    expect(logs[0].setsDone).toBeUndefined();
+    expect(logs[1]).toMatchObject({ repsAchieved: 10, sets: 3, setsDone: 1, isUp: false, isDecline: false });
   });
 
   it("uses the per-set reps in single bar mode", () => {

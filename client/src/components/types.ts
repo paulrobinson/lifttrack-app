@@ -11,6 +11,8 @@ export interface SetLog {
   weight: number;
   sets: number;
   weightVsLastSession: number | null;
+  /** Sets logged so far when fewer than `sets`; absent when the exercise is complete. */
+  setsDone?: number;
 }
 
 export type ParsedExercise = Omit<Exercise, "id">;

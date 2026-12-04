@@ -393,6 +393,12 @@ export function getActiveSession(): Session | null {
   return getSessions().find((s) => s.endedAt === null) ?? null;
 }
 
+/** An exercise's state at the start of a session, if the session recorded it. */
+export function getProgressSnapshot(sessionId: number, exerciseId: number): ProgressSnapshot | null {
+  const session = getSessions().find((s) => s.id === sessionId);
+  return session?.progressSnapshot?.find((p) => p.id === exerciseId) ?? null;
+}
+
 function snapshotExercise(ex: Exercise): ProgressSnapshot {
   return {
     id: ex.id,

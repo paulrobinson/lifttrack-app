@@ -16,6 +16,7 @@ import {
   logSetBulk,
   deleteSessionSetById,
   getSessionSets,
+  getProgressSnapshot,
   getDaysSinceLastDone,
   getLastSessionWeight,
   getLastSessionRir,
@@ -106,8 +107,10 @@ function RepBarRow({ maxReps, minReps, referenceReps, isActive, loggedReps, onTa
 
 // ─── Rep Bar ────────────────────────────────────────────────────────────────────
 
-function RepBar({ exercise, isActive, loggedReps, loggedRepsSets, onTap, onTapSet, onUndoSet, settings, coachNote = null }: {
+function RepBar({ exercise, isActive, loggedReps, loggedRepsSets, onTap, onTapSet, onUndoSet, settings, coachNote = null, baseline }: {
   coachNote?: CoachExerciseNote | null;
+  /** Last session's reps to mark; defaults to the exercise's current values. */
+  baseline?: { lastReps: number | null; lastRepsSets: number[] | null };
   exercise: Exercise;
   isActive: boolean;
   loggedReps: number | null;
@@ -118,8 +121,10 @@ function RepBar({ exercise, isActive, loggedReps, loggedRepsSets, onTap, onTapSe
   settings: Settings;
 }) {
   const initialRefs = useRef({
-    lastReps: exercise.lastReps,
-    lastRepsSets: exercise.lastRepsSets ? [...exercise.lastRepsSets] : undefined,
+    lastReps: baseline ? baseline.lastReps : exercise.lastReps,
+    lastRepsSets: baseline
+      ? (baseline.lastRepsSets ? [...baseline.lastRepsSets] : undefined)
+      : (exercise.lastRepsSets ? [...exercise.lastRepsSets] : undefined),
   });
 
   if (!settings.showSeparateBars) {
@@ -254,12 +259,19 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
   });
   const wasLogged = preloadedSets.length > 0;
 
+  // "Last time" baseline. Once sets are logged this session the exercise
+  // already holds today's reps, so on remount (tab switch or page reload)
+  // take the baseline from the snapshot made when the session started.
+  const [baseline] = useState(() => (wasLogged && sessionId ? getProgressSnapshot(sessionId, exercise.id) : null));
+
   const exerciseInitRef = useRef({
-    lastReps: wasLogged ? preloadedSets[0].prevLastReps : exercise.lastReps,
-    lastRepsSets: exercise.lastRepsSets ? [...exercise.lastRepsSets] : null,
-    weight: exercise.weight,
+    lastReps: baseline ? baseline.lastReps : wasLogged ? preloadedSets[0].prevLastReps : exercise.lastReps,
+    lastRepsSets: baseline
+      ? (baseline.lastRepsSets ? [...baseline.lastRepsSets] : null)
+      : (exercise.lastRepsSets ? [...exercise.lastRepsSets] : null),
+    weight: baseline ? baseline.weight : exercise.weight,
     lastSessionWeight: getLastSessionWeight(exercise.id, sessionId),
-    lastTrend: exercise.lastTrend ?? null,
+    lastTrend: baseline ? (baseline.lastTrend ?? null) : (exercise.lastTrend ?? null),
     lastSessionRir: getLastSessionRir(exercise.id, sessionId),
   });
 
@@ -637,11 +649,11 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
         {isSingleMode && (
           loggedReps !== null && isActive ? (
             <div onClick={() => { setLoggedReps(null); setIsDecline(false); setIsUp(false); singleModeSetIdsRef.current.forEach((id) => deleteSessionSetById(id)); singleModeSetIdsRef.current = []; updateExercise(exercise.id, { lastReps: exerciseInitRef.current.lastReps, lastRepsSets: exerciseInitRef.current.lastRepsSets, lastTrend: exerciseInitRef.current.lastTrend }); onExerciseChanged(); onSetUndone(exercise.id); }} style={{ cursor: "pointer" }}>
-              <RepBar exercise={exercise} isActive={false} loggedReps={loggedReps} onTap={() => {}} settings={settings} coachNote={coachNote} />
+              <RepBar exercise={exercise} isActive={false} loggedReps={loggedReps} onTap={() => {}} settings={settings} coachNote={coachNote} baseline={exerciseInitRef.current} />
               <p className="undo-hint">Tap bar to undo</p>
             </div>
           ) : (
-            <RepBar exercise={exercise} isActive={isActive && loggedReps === null} loggedReps={loggedReps} onTap={handleRepTap} settings={settings} coachNote={coachNote} />
+            <RepBar exercise={exercise} isActive={isActive && loggedReps === null} loggedReps={loggedReps} onTap={handleRepTap} settings={settings} coachNote={coachNote} baseline={exerciseInitRef.current} />
           )
         )}
 
@@ -657,6 +669,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
             onUndoSet={handleUndoSet}
             settings={settings}
             coachNote={coachNote}
+            baseline={exerciseInitRef.current}
           />
         )}
 

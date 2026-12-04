@@ -73,6 +73,7 @@ export interface SessionSet {
   repsAchieved: number;
   prevLastReps: number | null;
   t?: string | null; // when the set was logged (ISO 8601 with UTC offset); null for legacy sets
+  setIndex?: number; // which bar the set was logged on in separate bars mode (0-based); absent for older sets and single-bar logging
   rir?: RepsInReserve | null; // difficulty rating for the exercise (reps left in reserve), if recorded
 }
 
@@ -579,6 +580,7 @@ export function logSet(params: {
     ...setParams,
     prevLastReps: ex.lastReps,
     t: toIsoWithOffset(new Date()),
+    ...(setIndex !== undefined ? { setIndex } : {}),
     ...(rir ? { rir } : {}),
   };
 

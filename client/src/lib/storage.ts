@@ -686,6 +686,40 @@ export function deleteSessionSetById(id: number): void {
   save(KEYS.sessionSets, sets.filter((s) => s.id !== id));
 }
 
+/**
+ * Undo one logged set in separate bars mode: delete it and put the
+ * exercise's progression back as if it had never been logged. Its slot in
+ * lastRepsSets returns to last session's value, and lastReps to the most
+ * recent remaining set this session (or last session's value if none).
+ * Uses the snapshot taken at session start; for older sessions without one,
+ * falls back to the set's prevLastReps.
+ */
+export function undoSessionSet(setId: number, setIndex: number): void {
+  const sets = load<SessionSet>(KEYS.sessionSets);
+  const set = sets.find((s) => s.id === setId);
+  if (!set) return;
+  const remainingSets = sets.filter((s) => s.id !== setId);
+  save(KEYS.sessionSets, remainingSets);
+
+  const ex = getExercises().find((e) => e.id === set.exerciseId);
+  if (!ex) return;
+  const snapshot = getSessions().find((s) => s.id === set.sessionId)?.progressSnapshot?.find((p) => p.id === ex.id);
+  const baseLastReps = snapshot ? snapshot.lastReps : set.prevLastReps;
+  const stillLogged = remainingSets.filter((s) => s.sessionId === set.sessionId && s.exerciseId === ex.id);
+
+  const updates: Partial<Exercise> = {
+    lastReps: stillLogged.length > 0 ? stillLogged[stillLogged.length - 1].repsAchieved : baseLastReps,
+  };
+  if (stillLogged.length === 0 && snapshot) {
+    updates.lastRepsSets = snapshot.lastRepsSets ?? null;
+  } else if (ex.lastRepsSets && setIndex >= 0 && setIndex < ex.lastRepsSets.length) {
+    const restored = [...ex.lastRepsSets];
+    restored[setIndex] = snapshot?.lastRepsSets?.[setIndex] ?? baseLastReps ?? restored[setIndex];
+    updates.lastRepsSets = restored;
+  }
+  updateExercise(ex.id, updates);
+}
+
 export function undoSet(sessionId: number, exerciseId: number): void {
   const sets = load<SessionSet>(KEYS.sessionSets);
   // Find the most recent set for this exercise in this session

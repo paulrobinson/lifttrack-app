@@ -1,40 +1,51 @@
 {
  "schema": 1,
- "date": "2026-12-03",
- "generatedAt": "2026-12-02T20:55:00Z",
+ "date": "2026-12-09",
+ "generatedAt": "2026-12-08T19:52:39Z",
  "session": {
   "focus": "Chest",
-  "note": "Capped day: DB bench + flyes in class tonight, 23 km run Sat. Hold weights, leave 3 reps in reserve, no failure, no dips"
+  "note": "CrossFit 18:30 has DB clusters + burpees: leave 1–2 reps in reserve"
  },
  "exercises": {
   "Pec Deck": {
-   "target": "3 × 8 @ 86 kg",
+   "target": "4 × 8–9 @ 86 kg",
    "reps": 8,
-   "note": "Hold weight; 3 sets not 4 (flyes in class)"
+   "setReps": [
+    9
+   ],
+   "note": "Get one set of 9; 4 sets if fresh"
   },
   "DB Press": {
-   "target": "3 × 8 @ 24 kg",
-   "reps": 8,
-   "note": "Stay at 24, not 26 today; stop with 2–3 left"
+   "target": "3 × 8–10 @ 24 kg",
+   "reps": [
+    8,
+    10
+   ],
+   "setReps": [
+    9
+   ],
+   "note": "Back towards 10s; aim 9 on set 1"
   },
   "DB Shoulder Press": {
    "target": "3 × 8 @ 18 kg",
    "reps": 8,
-   "note": "Hold weight; smooth reps, nothing grinding"
+   "note": "Hold at 8, 2 in reserve: overhead clusters tonight"
   },
   "DB Lateral Raises": {
-   "target": "3 × 15 @ 4 kg",
-   "reps": 15,
-   "note": "Controlled; fine to push these"
-  },
-  "Rear Delt Fly": {
-   "target": "3 × 14 @ 45 kg",
-   "reps": 14,
-   "note": "Keeps push/pull balanced; doesn't clash with class"
+   "target": "3 × 12–13 @ 4 kg",
+   "reps": [
+    12,
+    13
+   ],
+   "setReps": [
+    13
+   ],
+   "note": "One set of 13"
   },
   "Dips": {
-   "target": "Skip today",
-   "note": "Saves triceps for class bench"
+   "target": "3 × 8 @ BW",
+   "reps": 8,
+   "note": "Stop at 8: burpees tonight"
   }
  }
 }

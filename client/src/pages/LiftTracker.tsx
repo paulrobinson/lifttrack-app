@@ -37,7 +37,7 @@ import {
   saveSettings,
 } from "@/lib/storage";
 
-import { IconPlus, IconArchive, IconLog, IconSettings, IconTrash, IconStarFilled } from "@/components/icons";
+import { IconPlus, IconArchive, IconLog, IconSettings, IconTrash, IconStarFilled, IconSearch } from "@/components/icons";
 import { Modal, cancelBtnStyle } from "@/components/Modal";
 import { ImportButton, ExportModal } from "@/components/ImportExport";
 import { SessionHistoryPanel } from "@/components/SessionHistory";
@@ -84,6 +84,8 @@ export default function LiftTracker() {
     return session ? rebuildSetLogs(session.id, getSettings().showSeparateBars) : [];
   });
   const [activeTab, setActiveTab] = useState<string>(() => getCategories()[0] ?? "Back");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [showSummary, setShowSummary] = useState(false);
   const [summaryLogs, setSummaryLogs] = useState<SetLog[]>([]);
   const [showHistory, setShowHistory] = useState(false);
@@ -265,7 +267,18 @@ export default function LiftTracker() {
     }
   });
 
+  // Search across every group by exercise name (or group name), ignoring case.
+  const searchText = searchQuery.trim().toLowerCase();
+  const isSearching = searchOpen && searchText !== "";
+  const closeSearch = () => { setSearchOpen(false); setSearchQuery(""); };
+  const showTabExtras = !isSearching && activeTab !== RETIRED_TAB && activeTab !== FAVOURITES_TAB;
+
   const filteredExercises = (() => {
+    if (isSearching) {
+      return activeExercises
+        .filter((ex) => ex.name.toLowerCase().includes(searchText) || ex.category.toLowerCase().includes(searchText))
+        .sort((a, b) => a.category.localeCompare(b.category) || a.sortOrder - b.sortOrder);
+    }
     if (activeTab === RETIRED_TAB) return archivedExercises.slice().sort((a, b) => a.sortOrder - b.sortOrder);
     if (activeTab === FAVOURITES_TAB) return activeExercises.filter((ex) => ex.isFavourite).sort((a, b) => a.category.localeCompare(b.category) || a.sortOrder - b.sortOrder);
     return activeExercises.filter((ex) => ex.category === activeTab).sort((a, b) => a.sortOrder - b.sortOrder);
@@ -400,10 +413,21 @@ export default function LiftTracker() {
         )}
 
         <div className="tab-bar" data-testid="tab-bar">
+          <button
+            className={`tab-btn ${searchOpen ? "active-tab" : ""}`}
+            onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+            data-testid="btn-search"
+            title={searchOpen ? "Close search" : "Search exercises"}
+            aria-label={searchOpen ? "Close search" : "Search exercises"}
+            aria-pressed={searchOpen}
+            style={{ display: "inline-flex", alignItems: "center" }}
+          >
+            <IconSearch />
+          </button>
           {/* Favourites tab — always shown first, star only */}
           <button
-            className={`tab-btn ${activeTab === FAVOURITES_TAB ? "active-tab" : ""}`}
-            onClick={() => setActiveTab(FAVOURITES_TAB)}
+            className={`tab-btn ${!isSearching && activeTab === FAVOURITES_TAB ? "active-tab" : ""}`}
+            onClick={() => { closeSearch(); setActiveTab(FAVOURITES_TAB); }}
             data-testid="tab-favourites"
             title="Favourites"
             style={{ display: "inline-flex", alignItems: "center", color: activeTab === FAVOURITES_TAB ? "hsl(45 90% 55%)" : "hsl(45 90% 45%)" }}
@@ -413,8 +437,8 @@ export default function LiftTracker() {
           {allCategories.map((cat) => (
             <button
               key={cat}
-              className={`tab-btn ${activeTab === cat ? "active-tab" : ""}`}
-              onClick={() => setActiveTab(cat)}
+              className={`tab-btn ${!isSearching && activeTab === cat ? "active-tab" : ""}`}
+              onClick={() => { closeSearch(); setActiveTab(cat); }}
               data-testid={`tab-${cat.toLowerCase()}`}
             >
               {cat}
@@ -441,7 +465,7 @@ export default function LiftTracker() {
           {archivedExercises.length > 0 && (
             <button
               className={`tab-btn ${activeTab === RETIRED_TAB ? "active-tab archive-tab-active" : "archive-tab"}`}
-              onClick={() => setActiveTab(RETIRED_TAB)}
+              onClick={() => { closeSearch(); setActiveTab(RETIRED_TAB); }}
               data-testid="tab-retired"
               style={{ display: "flex", alignItems: "center", gap: "4px" }}
             >
@@ -450,6 +474,21 @@ export default function LiftTracker() {
             </button>
           )}
         </div>
+        {searchOpen && (
+          <div style={{ padding: "8px 0 4px" }}>
+            <input
+              type="search"
+              autoFocus
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Escape") closeSearch(); }}
+              placeholder="Search exercises"
+              aria-label="Search exercises"
+              data-testid="input-search"
+              style={{ width: "100%", padding: "9px 12px", borderRadius: "10px", border: "1px solid var(--color-border)", background: "var(--color-surface)", color: "var(--color-text)", fontSize: "16px" /* 16px stops iOS zooming in */ }}
+            />
+          </div>
+        )}
       </header>
 
       <main className="content">
@@ -457,19 +496,21 @@ export default function LiftTracker() {
 
         {filteredExercises.length === 0 ? (
           <div style={{ textAlign: "center", padding: "32px 20px", color: "var(--color-text-faint)" }}>
-            <p style={{ fontSize: "var(--text-sm)" }}>
-              {activeTab === RETIRED_TAB
+            <p style={{ fontSize: "var(--text-sm)" }} data-testid={isSearching ? "search-no-results" : undefined}>
+              {isSearching
+                ? `No exercises match "${searchQuery.trim()}".`
+                : activeTab === RETIRED_TAB
                 ? "No retired exercises."
                 : activeTab === FAVOURITES_TAB
                   ? "No favourite exercises yet."
                   : `No exercises in ${activeTab} yet.`}
             </p>
-            {activeTab === FAVOURITES_TAB && (
+            {!isSearching && activeTab === FAVOURITES_TAB && (
               <p style={{ fontSize: "var(--text-xs)", color: "var(--color-text-faint)", marginTop: "10px", lineHeight: 1.6 }}>
                 Tap the ☆ star on any exercise to add it here.
               </p>
             )}
-            {activeTab !== RETIRED_TAB && activeTab !== FAVOURITES_TAB && (
+            {showTabExtras && (
               confirmRemoveGroup ? (
                 <div style={{ marginTop: "14px", display: "flex", gap: "8px", justifyContent: "center", alignItems: "center" }}>
                   <span style={{ fontSize: "var(--text-xs)", color: "var(--color-text-muted)" }}>Remove this group?</span>
@@ -499,7 +540,7 @@ export default function LiftTracker() {
               )
             )}
           </div>
-        ) : activeTab === RETIRED_TAB ? (
+        ) : !isSearching && activeTab === RETIRED_TAB ? (
           filteredExercises.map((ex) => (
             <ExerciseCard
               key={`${ex.id}-${activeSession?.id ?? "idle"}`}
@@ -516,7 +557,7 @@ export default function LiftTracker() {
               {...lightProps(ex.id)}
             />
           ))
-        ) : activeTab === FAVOURITES_TAB ? (
+        ) : isSearching || activeTab === FAVOURITES_TAB ? (
           filteredExercises.map((ex) => (
             <ExerciseCard
               key={`${ex.id}-${activeSession?.id ?? "idle"}`}
@@ -567,7 +608,7 @@ export default function LiftTracker() {
           </DndContext>
         )}
 
-        {activeTab !== RETIRED_TAB && activeTab !== FAVOURITES_TAB && (
+        {showTabExtras && (
           <button
             onClick={() => setShowAddSheet(true)}
             data-testid="btn-add-exercise"
@@ -595,7 +636,7 @@ export default function LiftTracker() {
           </button>
         )}
 
-        {!isActive && activeTab !== RETIRED_TAB && activeTab !== FAVOURITES_TAB && (
+        {!isActive && showTabExtras && (
           <p style={{ textAlign: "center", fontSize: "var(--text-xs)", color: "var(--color-text-faint)", marginTop: "4px" }}>
             Tap <strong style={{ color: "var(--color-success)" }}>Start Workout</strong> to begin your session
           </p>

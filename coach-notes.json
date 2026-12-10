@@ -1,39 +1,31 @@
 {
  "schema": 1,
- "date": "2026-12-10",
- "generatedAt": "2026-12-09T19:52:49Z",
+ "date": "2026-12-11",
+ "generatedAt": "2026-12-10T19:52:48Z",
  "session": {
-  "focus": "Back",
-  "note": "Pull only: tonight's class is strict/push press, so skip pressing"
+  "focus": "Upper",
+  "note": "Shoulder-heavy CrossFit at 16:30: no overhead pressing, 2 reps in reserve"
  },
  "exercises": {
-  "Pull Ups": {
-   "target": "3 × 5–6 @ BW",
+  "Pec Deck": {
+   "target": "3 × 9–10 @ 86 kg",
    "reps": [
-    5,
-    6
+    9,
+    10
+   ],
+   "note": "3 sets today, not 4. Leave 2 in reserve"
+  },
+  "DB Press": {
+   "target": "3 × 8–10 @ 24 kg",
+   "reps": [
+    8,
+    10
    ],
    "setReps": [
-    6,
-    6
+    10,
+    9
    ],
-   "note": "Last: 6, 5, 5. Get a second 6"
-  },
-  "Cable Row": {
-   "target": "3 × 8–10, next weight up from 52 kg",
-   "reps": [
-    8,
-    10
-   ],
-   "note": "Hit 12, 12, 12 last time: go up"
-  },
-  "DB Rows": {
-   "target": "3 × 8–10 @ 32 kg",
-   "reps": [
-    8,
-    10
-   ],
-   "note": "Hit 12, 12, 12 at 30 kg: go up to 32"
+   "note": "+1 rep vs Wed; stop 2 short of failure"
   },
   "Rear Delt Fly": {
    "target": "3 × 14–15 @ 45 kg",
@@ -44,7 +36,7 @@
    "setReps": [
     15
    ],
-   "note": "Before face pulls. Last: 14, 14, 12"
+   "note": "Before face pulls. Slow and controlled"
   },
   "Face Pulls": {
    "target": "3 × 12–13 @ 41 kg",
@@ -52,15 +44,7 @@
     12,
     13
    ],
-   "setReps": [
-    13
-   ],
-   "note": "Last: 41 kg × 12 × 3. Add a rep on one set"
-  },
-  "DB Shrugs": {
-   "target": "2 × 20 @ 32 kg",
-   "reps": 20,
-   "note": "Optional finisher"
+   "note": "Did these Thursday: easy volume only"
   }
  }
 }

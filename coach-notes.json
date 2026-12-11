@@ -1,50 +1,77 @@
 {
  "schema": 1,
  "date": "2026-12-11",
- "generatedAt": "2026-12-10T19:52:48Z",
+ "generatedAt": "2026-12-11T07:26:00Z",
  "session": {
   "focus": "Upper",
   "note": "Shoulder-heavy CrossFit at 16:30: no overhead pressing, 2 reps in reserve"
  },
  "exercises": {
-  "Pec Deck": {
-   "target": "3 × 9–10 @ 86 kg",
+  "Incline DB Press": {
+   "target": "3 × 11–12 @ 16 kg",
    "reps": [
-    9,
-    10
-   ],
-   "note": "3 sets today, not 4. Leave 2 in reserve"
-  },
-  "DB Press": {
-   "target": "3 × 8–10 @ 24 kg",
-   "reps": [
-    8,
-    10
+    11,
+    12
    ],
    "setReps": [
-    10,
-    9
+    11,
+    11,
+    12
    ],
-   "note": "+1 rep vs Wed; stop 2 short of failure"
+   "note": "+1 rep on the last set; 2 in reserve"
   },
-  "Rear Delt Fly": {
-   "target": "3 × 14–15 @ 45 kg",
-   "reps": [
-    14,
-    15
-   ],
-   "setReps": [
-    15
-   ],
-   "note": "Before face pulls. Slow and controlled"
-  },
-  "Face Pulls": {
-   "target": "3 × 12–13 @ 41 kg",
+  "DB Flys": {
+   "target": "2 × 12–13 @ 12 kg",
    "reps": [
     12,
     13
    ],
-   "note": "Did these Thursday: easy volume only"
+   "setReps": [
+    13,
+    12
+   ],
+   "note": "Light stretch at the bottom"
+  },
+  "DB Row (Chest Supported)": {
+   "target": "3 × 11–12 @ 28 kg",
+   "reps": [
+    11,
+    12
+   ],
+   "setReps": [
+    11,
+    11,
+    12
+   ],
+   "note": "+1 rep vs last time"
+  },
+  "Unilateral Cable Row": {
+   "target": "3 × 8–9 @ 50 kg",
+   "reps": [
+    8,
+    9
+   ],
+   "setReps": [
+    9,
+    8,
+    8
+   ],
+   "note": "Grip may be tired from Wed; use straps"
+  },
+  "Chin-ups": {
+   "target": "2 × 6",
+   "reps": 6,
+   "note": "Match last time; full hang"
+  },
+  "DB Curls spider  (bench raised)": {
+   "target": "2 × 8 @ 10 kg",
+   "reps": 8,
+   "note": "Build the second set to 8"
+  },
+  "Skull crushers": {
+   "target": "3 × 8 @ 10 kg",
+   "reps": 8,
+   "note": "Hold weight: triceps worked in class"
   }
  }
 }

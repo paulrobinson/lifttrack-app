@@ -1,77 +1,53 @@
 {
- "schema": 1,
- "date": "2026-12-11",
- "generatedAt": "2026-12-11T07:26:00Z",
- "session": {
-  "focus": "Upper",
-  "note": "Shoulder-heavy CrossFit at 16:30: no overhead pressing, 2 reps in reserve"
- },
- "exercises": {
-  "Incline DB Press": {
-   "target": "3 × 11–12 @ 16 kg",
-   "reps": [
-    11,
-    12
-   ],
-   "setReps": [
-    11,
-    11,
-    12
-   ],
-   "note": "+1 rep on the last set; 2 in reserve"
+  "schema": 1,
+  "date": "2026-12-15",
+  "generatedAt": "2026-12-14T19:51:26Z",
+  "session": {
+    "focus": "Legs",
+    "note": "Hamstring-led, 2 reps in reserve: Wed class has front squats"
   },
-  "DB Flys": {
-   "target": "2 × 12–13 @ 12 kg",
-   "reps": [
-    12,
-    13
-   ],
-   "setReps": [
-    13,
-    12
-   ],
-   "note": "Light stretch at the bottom"
-  },
-  "DB Row (Chest Supported)": {
-   "target": "3 × 11–12 @ 28 kg",
-   "reps": [
-    11,
-    12
-   ],
-   "setReps": [
-    11,
-    11,
-    12
-   ],
-   "note": "+1 rep vs last time"
-  },
-  "Unilateral Cable Row": {
-   "target": "3 × 8–9 @ 50 kg",
-   "reps": [
-    8,
-    9
-   ],
-   "setReps": [
-    9,
-    8,
-    8
-   ],
-   "note": "Grip may be tired from Wed; use straps"
-  },
-  "Chin-ups": {
-   "target": "2 × 6",
-   "reps": 6,
-   "note": "Match last time; full hang"
-  },
-  "DB Curls spider  (bench raised)": {
-   "target": "2 × 8 @ 10 kg",
-   "reps": 8,
-   "note": "Build the second set to 8"
-  },
-  "Skull crushers": {
-   "target": "3 × 8 @ 10 kg",
-   "reps": 8,
-   "note": "Hold weight: triceps worked in class"
+  "exercises": {
+    "Seated Leg Curl": {
+      "target": "3 × 8–10 @ next weight up from 23 kg",
+      "reps": [
+        8,
+        10
+      ],
+      "note": "3×10 done last time: go up a weight"
+    },
+    "BB RDL": {
+      "target": "3 × 8 @ 25 kg",
+      "reps": 8,
+      "note": "Technique: slow lower, own the range, same weight"
+    },
+    "Hack Squat": {
+      "target": "3 × 10 @ sled only",
+      "reps": 10,
+      "note": "Keep it moderate: front squats in Wed class"
+    },
+    "Leg Extensions": {
+      "target": "3 × 9–10 @ 36 kg",
+      "reps": [
+        9,
+        10
+      ],
+      "setReps": [
+        10
+      ],
+      "note": "+1 rep on a set, stop 2 short of failure"
+    },
+    "Calves": {
+      "target": "3 × 15–20 @ next weight up from 97 kg",
+      "reps": [
+        15,
+        20
+      ],
+      "note": "20s done: go up a weight"
+    },
+    "Hanging Leg raises": {
+      "target": "3 × 9",
+      "reps": 9,
+      "note": "+1 rep per set, controlled"
+    }
   }
- }
 }

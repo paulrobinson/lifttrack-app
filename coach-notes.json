@@ -1,53 +1,42 @@
 {
-  "schema": 1,
-  "date": "2026-12-15",
-  "generatedAt": "2026-12-14T19:51:26Z",
-  "session": {
-    "focus": "Legs",
-    "note": "Hamstring-led, 2 reps in reserve: Wed class has front squats"
+ "schema": 1,
+ "date": "2026-12-17",
+ "generatedAt": "2026-12-16T19:52:51Z",
+ "session": {
+  "focus": "Legs",
+  "note": "Upper-body class tonight; CF Run Sat. Leave ~2 reps in reserve."
+ },
+ "exercises": {
+  "Seated Leg Curl": {
+   "target": "3 × 8–10 @ next pin up (~25–27 kg)",
+   "reps": [
+    8,
+    10
+   ],
+   "note": "All 3×10 at 23 kg last time: go up a weight"
   },
-  "exercises": {
-    "Seated Leg Curl": {
-      "target": "3 × 8–10 @ next weight up from 23 kg",
-      "reps": [
-        8,
-        10
-      ],
-      "note": "3×10 done last time: go up a weight"
-    },
-    "BB RDL": {
-      "target": "3 × 8 @ 25 kg",
-      "reps": 8,
-      "note": "Technique: slow lower, own the range, same weight"
-    },
-    "Hack Squat": {
-      "target": "3 × 10 @ sled only",
-      "reps": 10,
-      "note": "Keep it moderate: front squats in Wed class"
-    },
-    "Leg Extensions": {
-      "target": "3 × 9–10 @ 36 kg",
-      "reps": [
-        9,
-        10
-      ],
-      "setReps": [
-        10
-      ],
-      "note": "+1 rep on a set, stop 2 short of failure"
-    },
-    "Calves": {
-      "target": "3 × 15–20 @ next weight up from 97 kg",
-      "reps": [
-        15,
-        20
-      ],
-      "note": "20s done: go up a weight"
-    },
-    "Hanging Leg raises": {
-      "target": "3 × 9",
-      "reps": 9,
-      "note": "+1 rep per set, controlled"
-    }
+  "Leg Extensions": {
+   "target": "3 × 9–10 @ 36 kg",
+   "reps": [
+    9,
+    10
+   ],
+   "note": "Last 8, 8, 10: add a rep to the 8s"
+  },
+  "Hack Squat": {
+   "target": "3 × 9 @ sled",
+   "reps": 9,
+   "note": "Smooth reps, ~2 in reserve; plates later"
+  },
+  "BB RDL": {
+   "target": "3 × 8 @ 25 kg",
+   "reps": 8,
+   "note": "Technique: range and control"
+  },
+  "Hanging Leg raises": {
+   "target": "3 × 9 @ BW",
+   "reps": 9,
+   "note": "Controlled, no swing"
   }
+ }
 }

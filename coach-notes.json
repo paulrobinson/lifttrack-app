@@ -1,42 +1,59 @@
 {
  "schema": 1,
- "date": "2026-12-17",
- "generatedAt": "2026-12-16T19:52:51Z",
+ "date": "2026-12-18",
+ "generatedAt": "2026-12-17T19:51:30Z",
  "session": {
-  "focus": "Legs",
-  "note": "Upper-body class tonight; CF Run Sat. Leave ~2 reps in reserve."
+  "focus": "Back",
+  "note": "CF Run tomorrow 07:00: keep 1–2 reps in reserve, no grinding"
  },
  "exercises": {
-  "Seated Leg Curl": {
-   "target": "3 × 8–10 @ next pin up (~25–27 kg)",
+  "Pull Ups": {
+   "target": "3 × 6, 6, 5 @ BW",
+   "reps": 5,
+   "setReps": [
+    6,
+    6
+   ],
+   "note": "Last: 6, 5, 5. Get a second set of 6"
+  },
+  "Cable Row": {
+   "target": "3 × 8–9 @ 58 kg",
+   "reps": 8,
+   "setReps": [
+    9
+   ],
+   "note": "Last: 8, 8, 8 @ 58. Aim for one set of 9"
+  },
+  "DB Rows": {
+   "target": "3 × 8–10 @ 32 kg",
    "reps": [
     8,
     10
    ],
-   "note": "All 3×10 at 23 kg last time: go up a weight"
+   "note": "12s at 30 kg twice: step up. Back to 30 if form slips"
   },
-  "Leg Extensions": {
-   "target": "3 × 9–10 @ 36 kg",
-   "reps": [
-    9,
-    10
+  "Rear Delt Fly": {
+   "target": "3 × 15, 14, 13 @ 45 kg",
+   "reps": 14,
+   "setReps": [
+    15,
+    14,
+    13
    ],
-   "note": "Last 8, 8, 10: add a rep to the 8s"
+   "note": "Do before Face Pulls. Last: 14, 14, 12 (18 Nov)"
   },
-  "Hack Squat": {
-   "target": "3 × 9 @ sled",
-   "reps": 9,
-   "note": "Smooth reps, ~2 in reserve; plates later"
+  "Face Pulls": {
+   "target": "3 × 13 @ 41 kg",
+   "reps": 13,
+   "note": "Last: 12, 13, 13. Get all three to 13"
   },
-  "BB RDL": {
-   "target": "3 × 8 @ 25 kg",
-   "reps": 8,
-   "note": "Technique: range and control"
-  },
-  "Hanging Leg raises": {
-   "target": "3 × 9 @ BW",
-   "reps": 9,
-   "note": "Controlled, no swing"
+  "DB Shrugs": {
+   "target": "2 × 15–20 @ 36 kg",
+   "reps": [
+    15,
+    20
+   ],
+   "note": "20s at 34 kg: go up a step"
   }
  }
 }

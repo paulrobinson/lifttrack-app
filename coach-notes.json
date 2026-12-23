@@ -1,51 +1,51 @@
 {
  "schema": 1,
- "date": "2026-12-18",
- "generatedAt": "2026-12-17T19:51:30Z",
+ "date": "2026-12-24",
+ "generatedAt": "2026-12-23T19:51:28Z",
  "session": {
   "focus": "Back",
-  "note": "CF Run tomorrow 07:00: keep 1–2 reps in reserve, no grinding"
+  "note": "Pull day after Tuesday's chest. ~2 RIR: CF Run 15 km on Sunday"
  },
  "exercises": {
   "Pull Ups": {
-   "target": "3 × 6, 6, 5 @ BW",
+   "target": "3 × 5–6 @ BW",
    "reps": 5,
    "setReps": [
-    6,
     6
    ],
-   "note": "Last: 6, 5, 5. Get a second set of 6"
+   "note": "Get one set of 6; strict, full hang"
   },
   "Cable Row": {
-   "target": "3 × 8–9 @ 58 kg",
-   "reps": 8,
+   "target": "3 × 9–10 @ 58 kg",
+   "reps": 9,
    "setReps": [
-    9
-   ],
-   "note": "Last: 8, 8, 8 @ 58. Aim for one set of 9"
-  },
-  "DB Rows": {
-   "target": "3 × 8–10 @ 32 kg",
-   "reps": [
-    8,
     10
    ],
-   "note": "12s at 30 kg twice: step up. Back to 30 if form slips"
+   "note": "+1 rep on set 1; stay at 58 kg"
+  },
+  "DB Rows": {
+   "target": "3 × 8–12 @ 32 kg",
+   "reps": [
+    8,
+    12
+   ],
+   "note": "Hit 12s at 30 kg last time: go up to 32 kg"
   },
   "Rear Delt Fly": {
-   "target": "3 × 15, 14, 13 @ 45 kg",
+   "target": "3 × 14–15 @ 45 kg",
    "reps": 14,
    "setReps": [
-    15,
-    14,
-    13
+    15
    ],
-   "note": "Do before Face Pulls. Last: 14, 14, 12 (18 Nov)"
+   "note": "Do before Face Pulls; aim for one set of 15"
   },
   "Face Pulls": {
-   "target": "3 × 13 @ 41 kg",
+   "target": "3 × 13–14 @ 41 kg",
    "reps": 13,
-   "note": "Last: 12, 13, 13. Get all three to 13"
+   "setReps": [
+    14
+   ],
+   "note": "+1 rep on set 1"
   },
   "DB Shrugs": {
    "target": "2 × 15–20 @ 36 kg",
@@ -53,7 +53,7 @@
     15,
     20
    ],
-   "note": "20s at 34 kg: go up a step"
+   "note": "Aim for 20 on both sets"
   }
  }
 }

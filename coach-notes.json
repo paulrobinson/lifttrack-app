@@ -1,59 +1,9 @@
-{
- "schema": 1,
- "date": "2026-12-24",
- "generatedAt": "2026-12-23T19:51:28Z",
- "session": {
-  "focus": "Back",
-  "note": "Pull day after Tuesday's chest. ~2 RIR: CF Run 15 km on Sunday"
- },
- "exercises": {
-  "Pull Ups": {
-   "target": "3 × 5–6 @ BW",
-   "reps": 5,
-   "setReps": [
-    6
-   ],
-   "note": "Get one set of 6; strict, full hang"
-  },
-  "Cable Row": {
-   "target": "3 × 9–10 @ 58 kg",
-   "reps": 9,
-   "setReps": [
-    10
-   ],
-   "note": "+1 rep on set 1; stay at 58 kg"
-  },
-  "DB Rows": {
-   "target": "3 × 8–12 @ 32 kg",
-   "reps": [
-    8,
-    12
-   ],
-   "note": "Hit 12s at 30 kg last time: go up to 32 kg"
-  },
-  "Rear Delt Fly": {
-   "target": "3 × 14–15 @ 45 kg",
-   "reps": 14,
-   "setReps": [
-    15
-   ],
-   "note": "Do before Face Pulls; aim for one set of 15"
-  },
-  "Face Pulls": {
-   "target": "3 × 13–14 @ 41 kg",
-   "reps": 13,
-   "setReps": [
-    14
-   ],
-   "note": "+1 rep on set 1"
-  },
-  "DB Shrugs": {
-   "target": "2 × 15–20 @ 36 kg",
-   "reps": [
-    15,
-    20
-   ],
-   "note": "Aim for 20 on both sets"
-  }
- }
-}
+{"schema":1,"date":"2026-12-27","generatedAt":"2026-12-26T19:55:00Z",
+"session":{"focus":"Back","note":"After this morning's 15 km CF Run: keep 1–2 reps in reserve, eat first"},
+"exercises":{
+"Pull Ups":{"target":"3 × 5–6 @ BW","reps":5,"setReps":[6],"note":"Get one set of 6, first set while fresh"},
+"Cable Row":{"target":"3 × 9–10 @ 58 kg","reps":9,"setReps":[10],"note":"Aim for one set of 10"},
+"DB Rows":{"target":"3 × 8–10 @ 32 kg","reps":[8,10],"note":"All 12s at 30 kg last time: go up to 32 kg"},
+"Rear Delt Fly":{"target":"3 × 14–15 @ 45 kg","reps":14,"setReps":[15],"note":"Do before Face Pulls; aim for one set of 15"},
+"Face Pulls":{"target":"3 × 13–14 @ 41 kg","reps":13,"setReps":[14],"note":"Aim for one set of 14"},
+"DB Shrugs":{"target":"2 × 15–20 @ 36 kg","reps":[15,20],"note":"Build first set towards 20"}}}

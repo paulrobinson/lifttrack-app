@@ -234,7 +234,7 @@
   .tab-bar {
     display: flex;
     gap: 0;
-    padding: 0 16px;
+    padding: 0 8px;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
@@ -248,7 +248,7 @@
     font-weight: 600;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    padding: 8px 16px;
+    padding: 8px 9px;
     border: none;
     background: transparent;
     color: var(--color-text-muted);
@@ -649,11 +649,13 @@
 
   /* ---- Archive tab button ---- */
   .archive-tab {
+    align-self: center;
+    margin-left: 6px;
     color: var(--color-text-faint);
     background: transparent;
     border: 1px dashed hsl(220 10% 28%);
     border-radius: 10px;
-    padding: 6px 12px;
+    padding: 6px 8px;
     font-size: var(--text-xs);
     font-weight: 600;
     cursor: pointer;

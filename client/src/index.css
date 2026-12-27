@@ -651,6 +651,22 @@
     opacity: 0.5;
   }
 
+  /* Reminder to rate, played once the final set is logged */
+  @keyframes rir-flash {
+    50% {
+      background: hsl(45 90% 55% / 0.45);
+      border-color: hsl(45 90% 55%);
+      color: var(--color-text);
+      box-shadow: 0 0 0 3px hsl(45 90% 55% / 0.25);
+    }
+  }
+  .rir-flash .rir-btn {
+    animation: rir-flash 700ms ease-in-out 3;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rir-flash .rir-btn { animation: rir-flash 2100ms ease-in-out 1; }
+  }
+
   /* ---- Archived exercise card ---- */
   .archived-card {
     background: var(--color-surface) !important;

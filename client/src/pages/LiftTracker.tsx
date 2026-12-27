@@ -450,7 +450,7 @@ export default function LiftTracker() {
             title="Add category"
             style={{
               display: "flex", alignItems: "center", justifyContent: "center",
-              width: "28px", height: "28px", flexShrink: 0,
+              width: "28px", height: "28px", flexShrink: 0, alignSelf: "center",
               background: "none", border: "1px solid var(--color-border)",
               borderRadius: "8px", cursor: "pointer",
               color: "var(--color-text-muted)", fontSize: "18px", lineHeight: 1,
@@ -467,10 +467,11 @@ export default function LiftTracker() {
               className={`tab-btn ${activeTab === RETIRED_TAB ? "active-tab archive-tab-active" : "archive-tab"}`}
               onClick={() => { closeSearch(); setActiveTab(RETIRED_TAB); }}
               data-testid="tab-retired"
-              style={{ display: "flex", alignItems: "center", gap: "4px" }}
+              title="Retired"
+              aria-label="Retired"
+              style={{ display: "flex", alignItems: "center" }}
             >
               <IconArchive />
-              Retired
             </button>
           )}
         </div>

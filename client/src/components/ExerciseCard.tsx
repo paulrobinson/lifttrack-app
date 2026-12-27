@@ -212,16 +212,18 @@ function RepBar({ exercise, isActive, loggedReps, loggedRepsSets, onTap, onTapSe
 
 // ─── Difficulty Rating ──────────────────────────────────────────────────────────
 
-function DifficultyRating({ value, previous, disabled, onSelect }: {
+function DifficultyRating({ value, previous, disabled, flash, onFlashEnd, onSelect }: {
   value: RepsInReserve | null;
   previous: RepsInReserve | null; // rating from the last session, outlined for reference
   disabled: boolean;
+  flash: boolean; // briefly flash the buttons as a reminder to rate
+  onFlashEnd: () => void;
   onSelect: (rir: RepsInReserve) => void;
 }) {
   return (
     <div className="rir-row" data-testid="difficulty-rating">
       <span className="rir-label">Reps left</span>
-      <div className="rir-buttons" role="radiogroup" aria-label="Reps left in reserve">
+      <div className={`rir-buttons ${flash ? "rir-flash" : ""}`} onAnimationEnd={onFlashEnd} role="radiogroup" aria-label="Reps left in reserve">
         {REPS_IN_RESERVE_OPTIONS.map((opt) => {
           const selected = value === opt;
           return (
@@ -315,6 +317,9 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
     const rated = preloadedSets.filter((s) => s.rir);
     return rated.length > 0 ? rated[rated.length - 1].rir! : null;
   });
+  // Reminder to rate: set when the final set is logged without a rating.
+  // Starts false so returning to a tab or reloading doesn't flash again.
+  const [flashRir, setFlashRir] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [isFlipped, setIsFlipped] = useState(false);
 
@@ -411,6 +416,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
     setLoggedReps(reps);
     setIsDecline(decline);
     setIsUp(up);
+    setFlashRir(rir === null);
     const created = logSetBulk({ sessionId, exerciseId: exercise.id, weight, repsAchieved: reps, numSets: exercise.sets, rir });
     singleModeSetIdsRef.current = created.map((s) => s.id);
     updateExercise(exercise.id, { lastTrend: up ? "up" : decline ? "down" : null });
@@ -422,7 +428,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
   const handleRepTap = (reps: number) => {
     if (!isActive || !sessionId) return;
     if (loggedReps !== null) {
-      setLoggedReps(null); setIsDecline(false); setIsUp(false);
+      setLoggedReps(null); setIsDecline(false); setIsUp(false); setFlashRir(false);
       singleModeSetIdsRef.current.forEach((id) => deleteSessionSetById(id));
       singleModeSetIdsRef.current = [];
       updateExercise(exercise.id, { lastReps: exerciseInitRef.current.lastReps, lastRepsSets: exerciseInitRef.current.lastRepsSets, lastTrend: exerciseInitRef.current.lastTrend });
@@ -467,6 +473,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
       const { decline, up } = computeOutcomeForMulti(newSets as number[], weight);
       setIsDecline(decline);
       setIsUp(up);
+      setFlashRir(rir === null);
       updateExercise(exercise.id, { lastTrend: up ? "up" : decline ? "down" : null });
       const lsw = exerciseInitRef.current.lastSessionWeight;
       onSetLogged({
@@ -498,7 +505,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
     setLoggedOrder((prev) => prev.filter((i) => i !== setIndex));
     if (setId !== null) undoSessionSet(setId, setIndex);
     onExerciseChanged();
-    if (wasComplete) { setIsDecline(false); setIsUp(false); updateExercise(exercise.id, { lastTrend: exerciseInitRef.current.lastTrend }); }
+    if (wasComplete) { setIsDecline(false); setIsUp(false); setFlashRir(false); updateExercise(exercise.id, { lastTrend: exerciseInitRef.current.lastTrend }); }
     reportPartial(loggedRepsSets.map((r, i) => (i === setIndex ? null : r)), exercise.weight);
   };
 
@@ -507,6 +514,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
     if (!isActive || !sessionId) return;
     const next = rir === option ? null : option;
     setRir(next);
+    setFlashRir(false);
     setExerciseRir(sessionId, exercise.id, next);
   };
 
@@ -696,7 +704,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
         {/* Rep bar — single mode */}
         {isSingleMode && (
           loggedReps !== null && isActive ? (
-            <div onClick={() => { setLoggedReps(null); setIsDecline(false); setIsUp(false); singleModeSetIdsRef.current.forEach((id) => deleteSessionSetById(id)); singleModeSetIdsRef.current = []; updateExercise(exercise.id, { lastReps: exerciseInitRef.current.lastReps, lastRepsSets: exerciseInitRef.current.lastRepsSets, lastTrend: exerciseInitRef.current.lastTrend }); onExerciseChanged(); onSetUndone(exercise.id); }} style={{ cursor: "pointer" }}>
+            <div onClick={() => { setLoggedReps(null); setIsDecline(false); setIsUp(false); setFlashRir(false); singleModeSetIdsRef.current.forEach((id) => deleteSessionSetById(id)); singleModeSetIdsRef.current = []; updateExercise(exercise.id, { lastReps: exerciseInitRef.current.lastReps, lastRepsSets: exerciseInitRef.current.lastRepsSets, lastTrend: exerciseInitRef.current.lastTrend }); onExerciseChanged(); onSetUndone(exercise.id); }} style={{ cursor: "pointer" }}>
               <RepBar exercise={exercise} isActive={false} loggedReps={loggedReps} onTap={() => {}} settings={settings} coachNote={coachNote} baseline={exerciseInitRef.current} />
               <p className="undo-hint">Tap bar to undo</p>
             </div>
@@ -764,7 +772,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
         )}
 
         {settings.showDifficultyRating && sessionId !== null && (
-          <DifficultyRating value={rir} previous={exerciseInitRef.current.lastSessionRir} disabled={!isActive} onSelect={handleRirSelect} />
+          <DifficultyRating value={rir} previous={exerciseInitRef.current.lastSessionRir} disabled={!isActive} flash={flashRir} onFlashEnd={() => setFlashRir(false)} onSelect={handleRirSelect} />
         )}
 
         {coachNote && <CoachExerciseNoteLine note={coachNote} />}

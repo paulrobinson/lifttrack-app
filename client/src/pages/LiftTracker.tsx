@@ -412,68 +412,71 @@ export default function LiftTracker() {
           </div>
         )}
 
-        <div className="tab-bar" data-testid="tab-bar">
-          <button
-            className={`tab-btn ${searchOpen ? "active-tab" : ""}`}
-            onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-            data-testid="btn-search"
-            title={searchOpen ? "Close search" : "Search exercises"}
-            aria-label={searchOpen ? "Close search" : "Search exercises"}
-            aria-pressed={searchOpen}
-            style={{ display: "inline-flex", alignItems: "center" }}
-          >
-            <IconSearch />
-          </button>
-          {/* Favourites tab — always shown first, star only */}
-          <button
-            className={`tab-btn ${!isSearching && activeTab === FAVOURITES_TAB ? "active-tab" : ""}`}
-            onClick={() => { closeSearch(); setActiveTab(FAVOURITES_TAB); }}
-            data-testid="tab-favourites"
-            title="Favourites"
-            style={{ display: "inline-flex", alignItems: "center", color: activeTab === FAVOURITES_TAB ? "hsl(45 90% 55%)" : "hsl(45 90% 45%)" }}
-          >
-            <IconStarFilled />
-          </button>
-          {allCategories.map((cat) => (
+        <div className="tab-row">
+          <div className="tab-bar" data-testid="tab-bar">
             <button
-              key={cat}
-              className={`tab-btn ${!isSearching && activeTab === cat ? "active-tab" : ""}`}
-              onClick={() => { closeSearch(); setActiveTab(cat); }}
-              data-testid={`tab-${cat.toLowerCase()}`}
+              className={`tab-btn ${searchOpen ? "active-tab" : ""}`}
+              onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+              data-testid="btn-search"
+              title={searchOpen ? "Close search" : "Search exercises"}
+              aria-label={searchOpen ? "Close search" : "Search exercises"}
+              aria-pressed={searchOpen}
+              style={{ display: "inline-flex", alignItems: "center" }}
             >
-              {cat}
+              <IconSearch />
             </button>
-          ))}
-          <button
-            onClick={() => setShowAddCategoryDialog(true)}
-            data-testid="btn-add-category"
-            title="Add category"
-            style={{
-              display: "flex", alignItems: "center", justifyContent: "center",
-              width: "28px", height: "28px", flexShrink: 0, alignSelf: "center",
-              background: "none", border: "1px solid var(--color-border)",
-              borderRadius: "8px", cursor: "pointer",
-              color: "var(--color-text-muted)", fontSize: "18px", lineHeight: 1,
-              transition: "color 150ms ease, border-color 150ms ease",
-            }}
-            onMouseEnter={(e) => { e.currentTarget.style.color = "var(--color-success)"; e.currentTarget.style.borderColor = "var(--color-success)"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.color = "var(--color-text-muted)"; e.currentTarget.style.borderColor = "var(--color-border)"; }}
-          >
-            +
-          </button>
-          <div style={{ flex: 1 }} />
-          {archivedExercises.length > 0 && (
+            {/* Favourites tab — always shown first, star only */}
             <button
-              className={`tab-btn ${activeTab === RETIRED_TAB ? "active-tab archive-tab-active" : "archive-tab"}`}
-              onClick={() => { closeSearch(); setActiveTab(RETIRED_TAB); }}
-              data-testid="tab-retired"
-              title="Retired"
-              aria-label="Retired"
-              style={{ display: "flex", alignItems: "center" }}
+              className={`tab-btn ${!isSearching && activeTab === FAVOURITES_TAB ? "active-tab" : ""}`}
+              onClick={() => { closeSearch(); setActiveTab(FAVOURITES_TAB); }}
+              data-testid="tab-favourites"
+              title="Favourites"
+              style={{ display: "inline-flex", alignItems: "center", color: activeTab === FAVOURITES_TAB ? "hsl(45 90% 55%)" : "hsl(45 90% 45%)" }}
             >
-              <IconArchive />
+              <IconStarFilled />
             </button>
-          )}
+            {allCategories.map((cat) => (
+              <button
+                key={cat}
+                className={`tab-btn ${!isSearching && activeTab === cat ? "active-tab" : ""}`}
+                onClick={() => { closeSearch(); setActiveTab(cat); }}
+                data-testid={`tab-${cat.toLowerCase()}`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+          {/* Pinned to the right, outside the scrolling tabs */}
+          <div className="tab-actions" data-testid="tab-actions">
+            <button
+              onClick={() => setShowAddCategoryDialog(true)}
+              data-testid="btn-add-category"
+              title="Add category"
+              style={{
+                display: "flex", alignItems: "center", justifyContent: "center",
+                width: "28px", height: "28px", flexShrink: 0,
+                background: "none", border: "1px solid var(--color-border)",
+                borderRadius: "8px", cursor: "pointer",
+                color: "var(--color-text-muted)", fontSize: "18px", lineHeight: 1,
+                transition: "color 150ms ease, border-color 150ms ease",
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.color = "var(--color-success)"; e.currentTarget.style.borderColor = "var(--color-success)"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.color = "var(--color-text-muted)"; e.currentTarget.style.borderColor = "var(--color-border)"; }}
+            >
+              +
+            </button>
+            {archivedExercises.length > 0 && (
+              <button
+                className={`archive-tab ${activeTab === RETIRED_TAB ? "archive-tab-active" : ""}`}
+                onClick={() => { closeSearch(); setActiveTab(RETIRED_TAB); }}
+                data-testid="tab-retired"
+                title="Retired"
+                aria-label="Retired"
+              >
+                <IconArchive />
+              </button>
+            )}
+          </div>
         </div>
         {searchOpen && (
           <div style={{ padding: "8px 0 4px" }}>

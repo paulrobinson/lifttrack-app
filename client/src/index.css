@@ -231,16 +231,32 @@
   }
 
   /* ---- Category tabs ---- */
+  .tab-row {
+    display: flex;
+    align-items: stretch;
+  }
+
+  /* Only the tabs scroll; .tab-actions stays put on the right */
   .tab-bar {
     display: flex;
+    flex: 1;
+    min-width: 0;
     gap: 0;
-    padding: 0 8px;
+    padding: 0 0 0 8px;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
   }
 
   .tab-bar::-webkit-scrollbar { display: none; }
+
+  .tab-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px 0 8px;
+  }
 
   .tab-btn {
     flex-shrink: 0;
@@ -649,13 +665,13 @@
 
   /* ---- Archive tab button ---- */
   .archive-tab {
-    align-self: center;
-    margin-left: 6px;
+    justify-content: center;
+    height: 28px;
     color: var(--color-text-faint);
     background: transparent;
     border: 1px dashed hsl(220 10% 28%);
     border-radius: 10px;
-    padding: 6px 8px;
+    padding: 0 8px;
     font-size: var(--text-xs);
     font-weight: 600;
     cursor: pointer;

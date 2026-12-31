@@ -103,6 +103,21 @@
     border-color: hsl(142 40% 22%);
   }
 
+  /* ---- Key lift: small key in the card's top left corner ---- */
+  .key-lift-corner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 17px;
+    border-bottom-right-radius: 9px;
+    background: hsl(265 35% 24%);
+    color: hsl(265 75% 85%);
+  }
+
   /* ---- Rep progress bar ---- */
   .rep-bar {
     display: flex;

@@ -11,8 +11,8 @@ beforeEach(() => localStorage.clear());
 const NAMES = ["Pull Ups", "Bench Press"];
 
 /** Log every exercise, rating only those listed, then end the session. */
-async function finish(opts: { rate?: string[]; log?: string[]; ratings?: boolean; partial?: boolean; clear?: boolean; reload?: boolean } = {}) {
-  const { rate = [], log = NAMES, ratings = true, partial = false, clear = false, reload = false } = opts;
+async function finish(opts: { rate?: string[]; log?: string[]; ratings?: boolean; partial?: boolean; clear?: boolean; reload?: boolean; light?: string[] } = {}) {
+  const { rate = [], log = NAMES, ratings = true, partial = false, clear = false, reload = false, light = [] } = opts;
   saveSettings({ ...DEFAULT_SETTINGS, showDifficultyRating: ratings, showSeparateBars: partial });
   const ids = new Map(NAMES.map((name, i) => [
     name,
@@ -26,6 +26,7 @@ async function finish(opts: { rate?: string[]; log?: string[]; ratings?: boolean
     await user.click(card.getByTestId(partial ? "rep-square-set-0-8" : "rep-square-8"));
     if (rate.includes(name)) await user.click(card.getByTestId("rir-btn-1-2"));
     if (clear) await user.click(card.getByTestId("rir-btn-1-2"));
+    if (light.includes(name)) await user.click(card.getByTestId("btn-exercise-light"));
   }
   if (reload) {
     view.unmount();
@@ -68,6 +69,19 @@ describe("finish screen reminder for missing reps left", () => {
   it("includes part-done exercises", async () => {
     const { summary } = await finish({ rate: ["Pull Ups"], partial: true });
     expect(summary.getByTestId("summary-unrated")).toHaveTextContent("Bench Press");
+  });
+
+  it("leaves out exercises done light", async () => {
+    const { summary } = await finish({ light: ["Pull Ups"] });
+    const note = summary.getByTestId("summary-unrated");
+    expect(note).toHaveTextContent("Reps left not entered for 1 of 1 exercise");
+    expect(note).toHaveTextContent("Bench Press");
+    expect(note).not.toHaveTextContent("Pull Ups");
+  });
+
+  it("shows nothing when only light exercises were not rated", async () => {
+    const { summary } = await finish({ rate: ["Bench Press"], light: ["Pull Ups"] });
+    expect(summary.queryByTestId("summary-unrated")).toBeNull();
   });
 
   it("counts a rating that was picked and then cleared as missing", async () => {

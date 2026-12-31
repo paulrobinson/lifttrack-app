@@ -46,6 +46,8 @@ import { SettingsPanel, AddCategoryDialog, SessionSummary, ExerciseSheet } from 
 import { exportGymLog } from "@/lib/gymLogExport";
 import { findExerciseNote, upcomingLabel } from "@/lib/coachNotes";
 import { useCoachNotes, CoachSessionBanner } from "@/components/CoachNotes";
+import { isKeyLift } from "@/lib/keyLifts";
+import { useKeyLifts } from "@/components/KeyLift";
 import { Toaster } from "@/components/ui/toaster";
 import { useToast } from "@/hooks/use-toast";
 import type { SetLog } from "@/components/types";
@@ -103,6 +105,7 @@ export default function LiftTracker() {
 
   // Coach notes: refetched on load, when enabled, and whenever a session is opened/started.
   const coachNotes = useCoachNotes(settings.showCoachNotes, activeSession?.id ?? null);
+  const keyLifts = useKeyLifts(settings.showCoachNotes, activeSession?.id ?? null);
   const coachForLabel = upcomingLabel(coachNotes);
   const coachNoteFor = (name: string) => {
     const note = findExerciseNote(coachNotes, name);
@@ -558,6 +561,7 @@ export default function LiftTracker() {
               onFavouriteToggle={() => { updateExercise(ex.id, { isFavourite: !ex.isFavourite }); refreshExercises(); }}
               settings={settings}
               coachNote={coachNoteFor(ex.name)}
+              isKeyLift={isKeyLift(keyLifts, ex.name)}
               {...lightProps(ex.id)}
             />
           ))
@@ -575,6 +579,7 @@ export default function LiftTracker() {
               onFavouriteToggle={() => { updateExercise(ex.id, { isFavourite: !ex.isFavourite }); refreshExercises(); }}
               settings={settings}
               coachNote={coachNoteFor(ex.name)}
+              isKeyLift={isKeyLift(keyLifts, ex.name)}
               {...lightProps(ex.id)}
             />
           ))
@@ -604,6 +609,7 @@ export default function LiftTracker() {
                   onFavouriteToggle={() => { updateExercise(ex.id, { isFavourite: !ex.isFavourite }); refreshExercises(); }}
                   settings={settings}
                   coachNote={coachNoteFor(ex.name)}
+                  isKeyLift={isKeyLift(keyLifts, ex.name)}
                   {...lightProps(ex.id)}
               {...lightProps(ex.id)}
                 />

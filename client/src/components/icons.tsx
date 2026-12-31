@@ -95,6 +95,15 @@ export function IconFeather() {
   );
 }
 
+export function IconKey() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="7" cy="12" r="5" />
+      <path d="M12 12h10v5M17 12v4" />
+    </svg>
+  );
+}
+
 export function IconChart() {
   return (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">

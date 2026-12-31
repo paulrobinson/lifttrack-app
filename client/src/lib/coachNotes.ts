@@ -1,3 +1,5 @@
+import { coachFileUrl, fetchCoachFile, withCacheBuster } from "./coachFetch";
+
 // ─── Coach notes ─────────────────────────────────────────────────────────────
 //
 // Read-only advice for the next session, published nightly as a static JSON file
@@ -7,13 +9,10 @@
 // Notes are never written into session logs or exports — the only thing
 // persisted is a copy of the last good response, under its own localStorage key.
 
-export const COACH_NOTES_URL =
-  "https://raw.githubusercontent.com/paulrobinson/lifttrack-app/coach-notes/coach-notes.json";
+export const COACH_NOTES_URL = coachFileUrl("coach-notes.json");
 
 const _prefix = (import.meta.env.VITE_STORAGE_PREFIX as string | undefined) ?? "";
 export const COACH_NOTES_CACHE_KEY = `${_prefix}lt_coach_notes_cache`;
-
-const FETCH_TIMEOUT_MS = 10_000;
 
 /** A target rep count: a single number when min === max, otherwise a range. */
 export interface RepTarget {
@@ -205,7 +204,7 @@ export function loadCurrentCachedCoachNotes(now: Date = new Date()): CoachNotes 
 
 /** URL with a per-minute cache-busting param so a stale browser cache can't hide new notes. */
 export function coachNotesUrl(now: Date = new Date()): string {
-  return `${COACH_NOTES_URL}?t=${Math.floor(now.getTime() / 60_000)}`;
+  return withCacheBuster(COACH_NOTES_URL, now);
 }
 
 /**
@@ -217,30 +216,14 @@ export async function fetchCoachNotes(
   fetchImpl: typeof fetch = globalThis.fetch,
   now: Date = new Date(),
 ): Promise<CoachNotes | null> {
-  if (typeof fetchImpl !== "function") return null;
-  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS) : null;
-  try {
-    const res = await fetchImpl(coachNotesUrl(now), {
-      cache: "no-store",
-      ...(controller ? { signal: controller.signal } : {}),
-    });
-    if (!res.ok) {
-      console.warn(`Coach notes: HTTP ${res.status}`);
-      return null;
-    }
-    const notes = parseCoachNotes(await res.json());
-    if (!notes) {
-      console.warn("Coach notes: unrecognised format");
-      return null;
-    }
-    const cached = readCachedCoachNotes();
-    if (!cached || notes.date >= cached.date) writeCachedCoachNotes(notes);
-    return notes;
-  } catch (err) {
-    console.warn("Coach notes: fetch failed", err);
+  const result = await fetchCoachFile(COACH_NOTES_URL, "Coach notes", fetchImpl, now);
+  if (result.status !== "ok") return null;
+  const notes = parseCoachNotes(result.data);
+  if (!notes) {
+    console.warn("Coach notes: unrecognised format");
     return null;
-  } finally {
-    if (timer) clearTimeout(timer);
   }
+  const cached = readCachedCoachNotes();
+  if (!cached || notes.date >= cached.date) writeCachedCoachNotes(notes);
+  return notes;
 }

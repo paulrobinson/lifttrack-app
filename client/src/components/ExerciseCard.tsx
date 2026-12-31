@@ -26,6 +26,7 @@ import {
 } from "@/lib/storage";
 import { ExerciseCardBack } from "./ExerciseCardBack";
 import { CoachExerciseNoteLine } from "./CoachNotes";
+import { KeyLiftCorner } from "./KeyLift";
 import { type CoachExerciseNote, type RepTarget, repTargetForSet, repTargetForAllSets } from "@/lib/coachNotes";
 import { IconCheck, IconDecline, IconUp, IconEdit, IconStarFilled, IconStarEmpty, IconChart, IconFeather } from "./icons";
 import { ExerciseSheet } from "./Dialogs";
@@ -251,7 +252,7 @@ function DifficultyRating({ value, previous, disabled, flash, onFlashEnd, onSele
 
 // ─── Exercise Card ──────────────────────────────────────────────────────────────
 
-export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSetUndone, onExerciseChanged, onTabSwitch, onFavouriteToggle, settings, coachNote = null, isLight = false, sessionLight = false, onToggleLight }: {
+export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSetUndone, onExerciseChanged, onTabSwitch, onFavouriteToggle, settings, coachNote = null, isKeyLift = false, isLight = false, sessionLight = false, onToggleLight }: {
   exercise: Exercise;
   isActive: boolean;
   sessionId: number | null;
@@ -262,6 +263,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
   onFavouriteToggle: () => void;
   settings: Settings;
   coachNote?: CoachExerciseNote | null;
+  isKeyLift?: boolean;      // used to measure strength: marked with a key in the corner
   isLight?: boolean;        // done light this session (whole session or just this exercise)
   sessionLight?: boolean;   // the whole session is light, so the per-exercise toggle is locked on
   onToggleLight?: () => void;
@@ -565,6 +567,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
         className={`exercise-card ${cardState} ${isArchived ? "archived-card" : ""}`}
         data-testid={`exercise-card-${exercise.id}`}
       >
+        {isKeyLift && !isArchived && <KeyLiftCorner />}
         {isFlipped ? (
           <div key="back" className="card-face-in">
             <ExerciseCardBack
@@ -805,7 +808,7 @@ export function ExerciseCard({ exercise, isActive, sessionId, onSetLogged, onSet
 
 // ─── Sortable Exercise Card Wrapper ─────────────────────────────────────────────
 
-export function SortableExerciseCard({ exercise, isReordering, isDropped, isActive, sessionId, onSetLogged, onSetUndone, onExerciseChanged, onTabSwitch, onFavouriteToggle, settings, coachNote = null, isLight = false, sessionLight = false, onToggleLight }: {
+export function SortableExerciseCard({ exercise, isReordering, isDropped, isActive, sessionId, onSetLogged, onSetUndone, onExerciseChanged, onTabSwitch, onFavouriteToggle, settings, coachNote = null, isKeyLift = false, isLight = false, sessionLight = false, onToggleLight }: {
   exercise: Exercise;
   isReordering: boolean;
   isDropped: boolean;
@@ -818,6 +821,7 @@ export function SortableExerciseCard({ exercise, isReordering, isDropped, isActi
   onFavouriteToggle: () => void;
   settings: Settings;
   coachNote?: CoachExerciseNote | null;
+  isKeyLift?: boolean;      // used to measure strength: marked with a key in the corner
   isLight?: boolean;
   sessionLight?: boolean;
   onToggleLight?: () => void;
@@ -853,6 +857,7 @@ export function SortableExerciseCard({ exercise, isReordering, isDropped, isActi
           onFavouriteToggle={onFavouriteToggle}
           settings={settings}
           coachNote={coachNote}
+          isKeyLift={isKeyLift}
           isLight={isLight}
           sessionLight={sessionLight}
           onToggleLight={onToggleLight}

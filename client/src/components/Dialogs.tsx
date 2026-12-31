@@ -105,7 +105,7 @@ export function SettingsPanel({ settings, onSettingsChange, onClose }: {
 
           <SwitchRow
             label="Show coach notes"
-            description="Show today's coaching advice for your session and exercises, fetched from the nightly coach-notes file."
+            description="Show today's coaching advice for your session and exercises, fetched from the nightly coach-notes file, and mark your key lifts with a small key."
             checked={settings.showCoachNotes}
             onToggle={() => toggle("showCoachNotes")}
             testId="toggle-coach-notes"

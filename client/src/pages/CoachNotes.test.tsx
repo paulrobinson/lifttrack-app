@@ -30,6 +30,11 @@ function okResponse(body: unknown): Response {
 
 let fetchMock: ReturnType<typeof vi.fn>;
 
+/** Requests for the coach notes file (the key lifts list is fetched alongside it). */
+function notesFetches() {
+  return fetchMock.mock.calls.filter(([url]) => (url as string).startsWith(COACH_NOTES_URL));
+}
+
 function seedExercises() {
   const category = getCategories()[0];
   createExercise({ name: "Goblet Squat", category, weight: 22, maxReps: 10, sets: 3, lastReps: 8, sortOrder: 0, archived: false });
@@ -85,7 +90,7 @@ describe("coach notes setting", () => {
     await user.click(toggle);
     expect(getSettings().showCoachNotes).toBe(true);
     await screen.findByTestId("coach-session-banner");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(notesFetches()).toHaveLength(1);
     await user.click(toggle);
     expect(screen.queryByTestId("coach-session-banner")).not.toBeInTheDocument();
     expect(screen.queryByTestId("coach-exercise-note")).not.toBeInTheDocument();
@@ -126,7 +131,9 @@ describe("coach notes rendering", () => {
 
   it("renders the session before the fetch resolves (never blocks)", async () => {
     let resolve!: (r: Response) => void;
-    fetchMock.mockImplementation(() => new Promise<Response>((r) => { resolve = r; }));
+    fetchMock.mockImplementation((url: string) => new Promise<Response>((r) => {
+      if (url.startsWith(COACH_NOTES_URL)) resolve = r;
+    }));
     render(<LiftTracker />);
     expect(screen.getAllByTestId("exercise-name")).toHaveLength(2);
     expect(screen.queryByTestId("coach-session-banner")).not.toBeInTheDocument();
@@ -138,9 +145,9 @@ describe("coach notes rendering", () => {
     const user = userEvent.setup();
     render(<LiftTracker />);
     await screen.findByTestId("coach-session-banner");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(notesFetches()).toHaveLength(1);
     await user.click(screen.getByTestId("btn-start-session"));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(notesFetches()).toHaveLength(2));
     expect(screen.getByTestId("coach-session-banner")).toBeInTheDocument();
   });
 });

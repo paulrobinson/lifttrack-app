@@ -367,6 +367,9 @@ export function SessionSummary({ logs, onClose, weightUnit = "kg" }: { logs: Set
   const declineCount = logs.filter((l) => l.isDecline && !l.light).length;
   const upCount = logs.filter((l) => l.isUp && !l.light).length;
   const lightCount = logs.filter((l) => l.light).length;
+  // Light exercises aren't used for progress, so a missing rating doesn't matter.
+  const rateable = logs.filter((l) => !l.light);
+  const unrated = rateable.filter((l) => l.missingRating);
 
   return (
     <div className="summary-overlay" onClick={onClose} data-testid="summary-overlay">
@@ -378,6 +381,17 @@ export function SessionSummary({ logs, onClose, weightUnit = "kg" }: { logs: Set
           {declineCount > 0 && <span style={{ color: "var(--color-warning)" }}> · {declineCount} down</span>}
           {lightCount > 0 && <span style={{ color: "hsl(200 70% 65%)" }}> · {lightCount} light</span>}
         </p>
+
+        {unrated.length > 0 && (
+          <div className="summary-unrated" role="note" data-testid="summary-unrated">
+            <strong>
+              {unrated.length === logs.length
+                ? "Reps left not entered for any exercise"
+                : `Reps left not entered for ${unrated.length} of ${rateable.length} exercise${rateable.length === 1 ? "" : "s"}`}
+            </strong>
+            {unrated.length < logs.length && <span>{unrated.map((l) => l.exerciseName).join(", ")}</span>}
+          </div>
+        )}
 
         {logs.length === 0 ? (
           <p style={{ color: "var(--color-text-faint)", fontSize: "var(--text-sm)", textAlign: "center", padding: "20px 0" }}>

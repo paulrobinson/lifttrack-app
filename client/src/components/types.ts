@@ -5,6 +5,8 @@ export interface SetLog {
   exerciseName: string;
   /** Done light (deload): not used for progress, so the summary shows a feather instead of trends. */
   light?: boolean;
+  /** Finished without a "Reps left" rating while ratings are turned on: the summary points it out, unless it was done light. */
+  missingRating?: boolean;
   repsAchieved: number;
   isDecline: boolean;
   isUp: boolean;

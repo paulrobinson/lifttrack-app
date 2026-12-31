@@ -29,6 +29,7 @@ import {
   setSessionDeload,
   setExerciseLight,
   isExerciseLight,
+  getExerciseRir,
   updateExercise,
   getCategories,
   addCategory,
@@ -176,7 +177,11 @@ export default function LiftTracker() {
         variant: "destructive",
       }), { includeExerciseList: true, fileDate: ended.endedAt ? new Date(ended.endedAt) : undefined });
     }
-    setSummaryLogs(setLogs.map((l) => ({ ...l, light: light || isExerciseLight(activeSession, l.exerciseId) })));
+    setSummaryLogs(setLogs.map((l) => ({
+      ...l,
+      light: light || isExerciseLight(activeSession, l.exerciseId),
+      missingRating: settings.showDifficultyRating && getExerciseRir(activeSession.id, l.exerciseId) === null,
+    })));
     setShowSummary(true);
     setActiveSession(null);
     refreshExercises();
